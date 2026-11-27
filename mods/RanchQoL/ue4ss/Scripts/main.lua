@@ -21,8 +21,7 @@ local LOG_MESH_PATH       = "/Game/Props/Meshes/SM_log2.SM_log2"
 local BLADE_MESH_PATH     = "/Game/Props/CraftTools/Meshes/SM_CheapTableSaw_CircularMachine_001.SM_CheapTableSaw_CircularMachine_001"
 local MULTISAW_SHOP_TAG   = "multisaw5slot"
 local MULTISAW_GUID_FILE  = "Mods\\RanchQoL\\multisaw_guids.txt"
-local MULTISAW_SCALE_Z    = 1.004   -- Replicated Z-scale marker (0.4% invisible, syncs Host <-> Client!)
-local MULTISAW_FUEL_SIG   = 0.0777  -- Client -> Server RPC signal via RS_ReplicateFuel when Client buys saw!
+local MULTISAW_FUEL_MARK  = 0.0042  -- Truly replicated (CPF_Net) fractional watermark in FuelToReplicate!
 
 -- Exact vanilla TrunkAnimation geometry & timing from BP_TableSawCheap.uasset:
 local SAW_SLOT_DX   = { -24.5, 24.5, -49.0, 49.0 } -- Slots #2, #3, #4, #5
@@ -164,6 +163,30 @@ local function getActorGuidString(actor)
     return nil
 end
 
+local function hasMultiSawFuelWatermark(val)
+    if type(val) ~= "number" or val < 0.001 then return false end
+    local frac = val - math.floor(val * 100.0) / 100.0
+    return math.abs(frac - MULTISAW_FUEL_MARK) < 0.0012
+end
+
+local function stampReplicatedFuelWatermark(saw)
+    if not saw or not saw:IsValid() then return end
+    pcall(function()
+        local fc = saw.FuelComponent
+        if not fc or not fc:IsValid() then return end
+        local cur = fc.FuelToReplicate
+        if type(cur) ~= "number" or cur <= 0 then cur = fc.CurrentFuel or 0.0 end
+        if not hasMultiSawFuelWatermark(cur) then
+            local stamped = math.floor(math.max(0.0, cur) * 100.0) / 100.0 + MULTISAW_FUEL_MARK
+            fc:RS_ReplicateFuel(stamped)
+            if saw:HasAuthority() then
+                fc.FuelToReplicate = stamped
+                fc.CurrentFuel     = stamped
+            end
+        end
+    end)
+end
+
 local function markAsMultiSaw(saw)
     if not saw or not saw:IsValid() then return end
     local addr = saw:GetAddress()
@@ -173,24 +196,9 @@ local function markAsMultiSaw(saw)
         multiSawGuids[g] = true
         saveMultiSawGuids()
     end
-    -- Co-op sync:
-    --   If Host/Authority -> stamp replicated Z scale (1.004) so ALL clients automatically see 5-Slot Sawmill!
-    --   If Client -> send RS_ReplicateFuel(0.0777) Server RPC so Host recognizes & stamps ScaleZ=1.004 for everyone!
-    if saw:HasAuthority() then
-        pcall(function()
-            local sc = saw:GetActorScale3D()
-            if sc and math.abs((sc.Z or 1.0) - MULTISAW_SCALE_Z) > 0.001 then
-                saw:SetActorScale3D({ X = sc.X or 1.0, Y = sc.Y or 1.0, Z = MULTISAW_SCALE_Z })
-            end
-        end)
-    else
-        pcall(function()
-            local fc = saw.FuelComponent
-            if fc and fc:IsValid() then
-                fc:RS_ReplicateFuel(MULTISAW_FUEL_SIG)
-            end
-        end)
-    end
+    -- TRUE UE5 NETWORK REPLICATION: stamp 0.0042 watermark into CPF_Net FuelToReplicate via Server RPC!
+    -- Works whether bought/placed by Host OR Client, and replicates automatically to ALL players!
+    stampReplicatedFuelWatermark(saw)
 end
 
 local function isRegisteredMultiSaw(saw)
@@ -204,27 +212,18 @@ local function isRegisteredMultiSaw(saw)
         end
         return true
     end
-    -- Check replicated Z-scale marker (synced automatically from Host to all Clients!)
-    local okSc, sc = pcall(function() return saw:GetActorScale3D() end)
-    if okSc and sc and math.abs((sc.Z or 1.0) - MULTISAW_SCALE_Z) < 0.002 then
-        if addr then multiSawAddrs[addr] = true end
-        return true
-    end
-    -- Check Client->Server fuel signal (if a Client bought a 5-Slot Sawmill!)
-    local okFc, curFuel = pcall(function()
+    -- Check TRUE replicated FuelToReplicate (and CurrentFuel) watermark!
+    local okFc, hasMark = pcall(function()
         local fc = saw.FuelComponent
-        return (fc and fc:IsValid()) and fc.CurrentFuel or nil
+        if not fc or not fc:IsValid() then return false end
+        return hasMultiSawFuelWatermark(fc.FuelToReplicate) or hasMultiSawFuelWatermark(fc.CurrentFuel)
     end)
-    if okFc and type(curFuel) == "number" and math.abs(curFuel - MULTISAW_FUEL_SIG) < 0.004 then
+    if okFc and hasMark then
         if addr then multiSawAddrs[addr] = true end
-        if saw:HasAuthority() then
-            -- Host promotes signal to permanent ScaleZ=1.004 + GUID, and clears temporary fuel signal!
-            markAsMultiSaw(saw)
-            pcall(function()
-                saw.FuelComponent.CurrentFuel = 0.0
-                saw.FuelComponent:RS_ReplicateFuel(0.0)
-            end)
-            log("Co-op Sync: Host received Client's 5-Slot Sawmill purchase & stamped replicated marker!")
+        local g = getActorGuidString(saw)
+        if g and not multiSawGuids[g] then
+            multiSawGuids[g] = true
+            saveMultiSawGuids()
         end
         return true
     end
@@ -232,7 +231,7 @@ local function isRegisteredMultiSaw(saw)
     if g and multiSawGuids[g] then
         if addr then multiSawAddrs[addr] = true end
         if saw:HasAuthority() then
-            pcall(function() saw:SetActorScale3D({ X = 1.0, Y = 1.0, Z = MULTISAW_SCALE_Z }) end)
+            stampReplicatedFuelWatermark(saw)
         end
         return true
     end
@@ -1940,7 +1939,9 @@ RegisterKeyBind(Key.F11, function()
     end)
 end)
 
--- Periodic lightweight Co-op sync (every 2s): catches any 5-Slot Sawmill bought/placed by the OTHER player!
+-- Periodic lightweight Co-op sync (every 2s):
+--   1. Host keeps the 0.0042 FuelToReplicate watermark alive on every 5-Slot Sawmill (even after refueling/loading!)
+--   2. Clients immediately detect the replicated watermark & apply SM_MultiSaw_Frame + 5 blades + 4 green slots!
 local coopSyncBusy = false
 LoopAsync(2000, function()
     if coopSyncBusy or not sawHooksRegistered then return false end
@@ -1951,6 +1952,9 @@ LoopAsync(2000, function()
             for i = 1, #saws do
                 local s = saws[i]
                 if s and s:IsValid() and not isCDO(s) and isRegisteredMultiSaw(s) then
+                    if s:HasAuthority() then
+                        stampReplicatedFuelWatermark(s)
+                    end
                     local key = s:GetAddress()
                     if key and not sawData[key] and isSawActuallyPlaced(s) then
                         pcall(applyMultiSawVisuals, s)
@@ -1963,4 +1967,4 @@ LoopAsync(2000, function()
     return false
 end)
 
-log("RanchQoL v3.0 Loaded! (Co-op Synced 5-Slot Sawmill $1500 + Anti-Space-Launch Log Carry + Clean [E] Stack)")
+log("RanchQoL v3.1 Loaded! (TRUE CPF_Net Co-op Synced 5-Slot Sawmill $1500 + Anti-Space-Launch Log Carry)")
