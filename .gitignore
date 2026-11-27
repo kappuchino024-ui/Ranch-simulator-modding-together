@@ -1,0 +1,24 @@
+# Временные файлы, логи, дампы и кэши
+*.log
+*.dmp
+*.usmap
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Дампы UE4SS и сборки Unreal Engine
+CXXHeaderDump/
+UHTHeaderDump/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+.vscode/
+*.sln
+*.vcxproj*
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
