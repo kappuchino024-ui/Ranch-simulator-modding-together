@@ -1,0 +1,19 @@
+{
+  "name": "UkrainianRadio",
+  "author": "Valik",
+  "version": "1.0",
+  "type": "Lua",
+  "pak_mount": "—",
+  "dependencies": [
+    "UE4SS >= 4.0"
+  ],
+  "description": "Живі українські FM-станції (Radio Browser API + WMPlayer) у всіх авто без втрати сигналу",
+  "keybinds": [
+    "R (вкл/викл радіо в авто)",
+    "Tab (наступна станція)",
+    "PageUp / PageDown (гучність)"
+  ],
+  "hooks": [
+    "Car stereo / vehicle enter-exit"
+  ]
+}

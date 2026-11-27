@@ -1,0 +1,17 @@
+{
+  "name": "WildlifeMod",
+  "author": "Valik",
+  "version": "1.4",
+  "type": "Lua",
+  "pak_mount": "—",
+  "dependencies": [
+    "UE4SS >= 4.0"
+  ],
+  "description": "Збалансовані природні зустрічі диких тварин по всій карті (кооп-сумісно) + розбирання збитих авто тварин",
+  "keybinds": [
+    "F9 (тестовий спавн диких тварин)"
+  ],
+  "hooks": [
+    "ABP_AdvancedPopulationControl + Vehicle roadkill DamageRifle"
+  ]
+}

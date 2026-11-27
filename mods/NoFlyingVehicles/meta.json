@@ -1,0 +1,18 @@
+{
+  "name": "NoFlyingVehicles",
+  "author": "Valik",
+  "version": "3.3",
+  "type": "Lua",
+  "pak_mount": "—",
+  "dependencies": [
+    "UE4SS >= 4.0"
+  ],
+  "description": "Анти-зліт авто, фікс телепорту при виході з авто, стабілізація причепів (Anti-Sway)",
+  "keybinds": [
+    "F6 (витягти авто)",
+    "F7 (вкл/викл)"
+  ],
+  "hooks": [
+    "Vehicle_RanchBase_C (exit/physics)"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "WildGeese",
+  "author": "Valik",
+  "version": "1.5",
+  "type": "Lua + Pak",
+  "pak_mount": "/Game/Mods/WildGeese/",
+  "dependencies": [
+    "UE4SS >= 4.0"
+  ],
+  "description": "3D-зграї диких гусей у небі (60 FPS, реалістичне падіння, розбирання в BP_ChickenMeat на продаж у Best Burger)",
+  "keybinds": [
+    "R (розібрати збиту гуску)",
+    "F10 (тестова зграя)"
+  ],
+  "hooks": [
+    "BP_Rifle_C / BP_Magnum_C shot check"
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "QuickHotbar",
+  "author": "Valik",
+  "version": "3.1",
+  "type": "Lua",
+  "pak_mount": "—",
+  "dependencies": [
+    "UE4SS >= 4.0"
+  ],
+  "description": "Миттєве перемикання інструментів + чесне авто-збереження патронів у Револьвері та Гвинтівці",
+  "keybinds": [
+    "1-6, 0 (швидке перемикання слотів)"
+  ],
+  "hooks": [
+    "BP_Magnum_C:DecrementBullet, ReloadBullets",
+    "BP_Rifle_C:ReloadBullets",
+    "MainCharacter3_C:ChangeRoundState"
+  ]
+}

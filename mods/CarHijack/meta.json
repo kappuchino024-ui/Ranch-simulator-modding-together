@@ -1,0 +1,17 @@
+{
+  "name": "CarHijack",
+  "author": "Valik",
+  "version": "2.4",
+  "type": "Lua",
+  "pak_mount": "—",
+  "dependencies": [
+    "UE4SS >= 4.0"
+  ],
+  "description": "Викрадення будь-якого дорожнього трафіку з точним підбором кузова, фарби, коліс і тяги в гору",
+  "keybinds": [
+    "E / G (біля трафік-авто)"
+  ],
+  "hooks": [
+    "Demo_TrafficVehicle_Base_C hijack swap"
+  ]
+}

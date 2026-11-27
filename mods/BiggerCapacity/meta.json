@@ -1,0 +1,17 @@
+{
+  "name": "BiggerCapacity",
+  "author": "Valik",
+  "version": "1.2",
+  "type": "Lua",
+  "pak_mount": "—",
+  "dependencies": [
+    "UE4SS >= 4.0"
+  ],
+  "description": "5x місткість для відер, доїльних апаратів, холодильників, кошиків, годівниць і причепів для колод",
+  "keybinds": [
+    "F8 (пересканувати контейнери)"
+  ],
+  "hooks": [
+    "Runtime container capacity scaling"
+  ]
+}
