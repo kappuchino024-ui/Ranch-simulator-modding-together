@@ -21,7 +21,7 @@
 Один раз добавь строчку в **Steam → ПКМ по Ranch Simulator → Свойства → Общие → Параметры запуска** (укажи свой путь к папке репозитория):
 
 ```text
-powershell.exe -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "D:\Antigravity\Mods\scripts\steam_launcher.ps1" -- %command%
+"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "D:\Antigravity\Mods\scripts\steam_launcher.ps1" -- %command%
 ```
 
 Работает и с **кнопки «Играть» в Steam**, и со **стандартного ярлыка Steam на рабочем столе**:
