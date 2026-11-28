@@ -1,9 +1,0 @@
-{
-  "name": "SyncTestMod",
-  "version": "1.0",
-  "author": "kappuchino024",
-  "type": "Lua",
-  "description": "Тестовый мод для проверки авто-синхронизации с GitHub: F5 включает/выключает супер-прыжок и ускоренный бег.",
-  "keybinds": ["F5"],
-  "hooks": []
-}
