@@ -92,12 +92,24 @@ if (Test-Path $ManifestPath) {
 }
 
 $summary = [ordered]@{
-    GamePath  = $GamePath
-    Added     = New-Object System.Collections.Generic.List[string]
-    Updated   = New-Object System.Collections.Generic.List[string]
-    Removed   = New-Object System.Collections.Generic.List[string]
-    Unchanged = New-Object System.Collections.Generic.List[string]
-    Backups   = New-Object System.Collections.Generic.List[string]
+    GamePath     = $GamePath
+    Added        = New-Object System.Collections.Generic.List[string]
+    Updated      = New-Object System.Collections.Generic.List[string]
+    Removed      = New-Object System.Collections.Generic.List[string]
+    Unchanged    = New-Object System.Collections.Generic.List[string]
+    Backups      = New-Object System.Collections.Generic.List[string]
+    ChangedFiles = New-Object System.Collections.Generic.List[string]
+}
+
+# Runtime cache/state files that mods update dynamically in-game:
+# copy only on initial install if missing, never overwrite existing live file.
+$seedOnlyPatterns = @("*_cache.txt", "*.cache", "*_state.json", "*_save.json")
+function Test-IsSeedOnlyFile {
+    param([string]$FileName)
+    foreach ($pat in $seedOnlyPatterns) {
+        if ($FileName -like $pat) { return $true }
+    }
+    return $false
 }
 
 Write-Log "GamePath: $GamePath"
@@ -149,15 +161,20 @@ foreach ($dir in $targetModDirs) {
             if (-not (Test-Path $dstParent)) {
                 New-Item -ItemType Directory -Force -Path $dstParent | Out-Null
             }
+            $dstExists = Test-Path $dstFile
             $needCopy = $true
-            if (Test-Path $dstFile) {
-                if ((Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash -eq (Get-FileHash -Path $dstFile -Algorithm SHA256).Hash) {
+            if ($dstExists) {
+                if (Test-IsSeedOnlyFile -FileName $f.Name) {
+                    $needCopy = $false
+                } elseif ((Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash -eq (Get-FileHash -Path $dstFile -Algorithm SHA256).Hash) {
                     $needCopy = $false
                 }
             }
             if ($needCopy) {
                 Copy-Item -Path $f.FullName -Destination $dstFile -Force
                 $modChanged = $true
+                $op = if ($dstExists) { "UPD" } else { "ADD" }
+                $summary.ChangedFiles.Add("${op} ${modName}/${rel}")
             }
         }
 
@@ -173,6 +190,7 @@ foreach ($dir in $targetModDirs) {
                     Copy-Item -Path $stalePath -Destination $bakFile -Force
                     Remove-Item -Path $stalePath -Force
                     $modChanged = $true
+                    $summary.ChangedFiles.Add("DEL ${modName}/${staleRel}")
                 }
             }
         }
@@ -184,6 +202,7 @@ foreach ($dir in $targetModDirs) {
             if (-not ($lines | Where-Object { $_ -match $pattern })) {
                 Add-Content -Path $modsTxt -Value "`r`n$modName : 1" -Encoding UTF8
                 $modChanged = $true
+                $summary.ChangedFiles.Add("MODSTXT ${modName}")
             }
         }
     }
@@ -196,8 +215,9 @@ foreach ($dir in $targetModDirs) {
         foreach ($f in $pakFiles) {
             $currentPakFiles.Add($f.Name)
             $dstPak = Join-Path $paksMods $f.Name
+            $pakExists = Test-Path $dstPak
             $needCopy = $true
-            if (Test-Path $dstPak) {
+            if ($pakExists) {
                 if ((Get-FileHash -Path $f.FullName -Algorithm SHA256).Hash -eq (Get-FileHash -Path $dstPak -Algorithm SHA256).Hash) {
                     $needCopy = $false
                 }
@@ -207,6 +227,8 @@ foreach ($dir in $targetModDirs) {
             if ($needCopy) {
                 Copy-Item -Path $f.FullName -Destination $dstPak -Force
                 $modChanged = $true
+                $op = if ($pakExists) { "UPD" } else { "ADD" }
+                $summary.ChangedFiles.Add("${op} ${modName}/paks/$($f.Name)")
             }
         }
     }
@@ -222,6 +244,7 @@ foreach ($dir in $targetModDirs) {
                 Copy-Item -Path $stalePakPath -Destination (Join-Path $bakDir $stalePak) -Force
                 Remove-Item -Path $stalePakPath -Force
                 $modChanged = $true
+                $summary.ChangedFiles.Add("DEL ${modName}/paks/${stalePak}")
             }
         }
     }

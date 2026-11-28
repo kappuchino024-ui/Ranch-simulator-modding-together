@@ -245,7 +245,10 @@ try {
 
     if (-not $isOnline) {
         Set-UI -Status "Нет связи с GitHub (оффлайн-режим). Синхронизирую локальные моды..." -Details "Интернет недоступен или таймаут GitHub. Игра запустится с текущими модами." -Busy $true
-        & $syncScript -Quiet | Out-Null
+        $syncRes = & $syncScript -Quiet
+        if ($syncRes -and $syncRes.ChangedFiles.Count -gt 0) {
+            Write-LauncherLog "Synced files: $($syncRes.ChangedFiles -join ', ')"
+        }
         Sleep-UI 1500
     }
     elseif (-not $hasLocalChanges) {
@@ -268,6 +271,10 @@ try {
         foreach ($m in $syncRes.Added)   { $lines.Add("+ Добавлен: $m") }
         foreach ($m in $syncRes.Updated) { $lines.Add("~ Обновлён: $m") }
         foreach ($m in $syncRes.Removed) { $lines.Add("- Удалён (бэкап сохранён): $m") }
+
+        if ($syncRes.ChangedFiles.Count -gt 0) {
+            Write-LauncherLog "Synced files: $($syncRes.ChangedFiles -join ', ')"
+        }
 
         if ($lines.Count -gt 0) {
             Set-UI -Status "Моды обновлены! Запуск Ranch Simulator..." -Details ($lines -join "`r`n") -Busy $false
@@ -331,7 +338,10 @@ try {
             }
 
             Set-UI -Status "Установка модов для теста..." -Busy $true -ShowButtons $false
-            & $syncScript -Quiet | Out-Null
+            $syncRes = & $syncScript -Quiet
+            if ($syncRes -and $syncRes.ChangedFiles.Count -gt 0) {
+                Write-LauncherLog "Synced files (test): $($syncRes.ChangedFiles -join ', ')"
+            }
             Set-UI -Status "Готово (локальный тест). Запуск Ranch Simulator..." -Busy $false
             Sleep-UI 700
         }
@@ -371,7 +381,10 @@ try {
             }
 
             Set-UI -Status "Синхронизация папки игры..." -Busy $true
-            & $syncScript -Quiet | Out-Null
+            $syncRes = & $syncScript -Quiet
+            if ($syncRes -and $syncRes.ChangedFiles.Count -gt 0) {
+                Write-LauncherLog "Synced files (push): $($syncRes.ChangedFiles -join ', ')"
+            }
             Set-UI -Status "Выгружено на GitHub! Запуск Ranch Simulator..." -Busy $false
             Sleep-UI 1000
         }
