@@ -4,6 +4,9 @@
 *.usmap
 *.tmp
 *.bak
+.sync_manifest.json
+.launcher.log
+.backups/
 .DS_Store
 Thumbs.db
 desktop.ini
