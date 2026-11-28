@@ -33,6 +33,16 @@ if ((Test-Path $logFile) -and ((Get-Item $logFile).Length -gt 262144)) {
 }
 Write-LauncherLog "=== Launcher started (DryRun=$DryRun, GameCmd=$($gameCmd -join ' ')) ==="
 
+# Fallback console hide if launched directly via conhost instead of steam_launcher.vbs
+try {
+    Add-Type -Name "Win32Con" -Namespace "LauncherNative" -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow();
+[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+'@ -ErrorAction SilentlyContinue
+    $conHwnd = [LauncherNative.Win32Con]::GetConsoleWindow()
+    if ($conHwnd -ne [IntPtr]::Zero) { [void][LauncherNative.Win32Con]::ShowWindow($conHwnd, 0) }
+} catch {}
+
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 function Pump-UI {
@@ -417,64 +427,121 @@ if ($gameCmd.Count -gt 0) {
         $exeArgs = @($gameCmd[1..($gameCmd.Count - 1)])
     }
     Write-LauncherLog "Launching game via Steam command: $exe $($exeArgs -join ' ')"
+    $launchTime = Get-Date
     if ($exeArgs.Count -gt 0) {
         $p = Start-Process -FilePath $exe -ArgumentList $exeArgs -PassThru
     } else {
         $p = Start-Process -FilePath $exe -PassThru
     }
     if ($p) {
-        $p.WaitForExit()
-        Start-Sleep -Milliseconds 1500
-        $shipping = Get-Process -Name "Ranch_Simulator-Win64-Shipping" -ErrorAction SilentlyContinue
-        if ($shipping) {
-            $saveDir = Join-Path $env:LOCALAPPDATA "Ranch_Simulator\Saved\SaveGames"
-            $windowSeen = $false
-            $windowGoneSince = $null
-            $cpuSampleAt = Get-Date
-            $cpuLast = ($shipping | Measure-Object -Property CPU -Sum).Sum
-            while ($true) {
-                $procs = @(Get-Process -Name "Ranch_Simulator-Win64-Shipping" -ErrorAction SilentlyContinue)
-                if ($procs.Count -eq 0) { break }
-                $now = Get-Date
-                $hasWindow = $false
-                foreach ($proc in $procs) {
-                    if ($proc.MainWindowHandle -ne [IntPtr]::Zero) {
-                        $hasWindow = $true
-                        break
-                    }
+        $gameDir = Split-Path -Parent $exe
+        $ue4ssLogPath = Join-Path $gameDir "Ranch_Simulator\Binaries\Win64\ue4ss\UE4SS.log"
+        $saveDir = Join-Path $env:LOCALAPPDATA "Ranch_Simulator\Saved\SaveGames"
+        $seenShipping = $false
+        $windowSeen = $false
+        $windowGoneSince = $null
+        $cpuSampleAt = $null
+        $cpuLast = 0.0
+        $stoppedZombie = $false
+
+        # Watch bootstrapper + Win64-Shipping simultaneously (do NOT call $p.WaitForExit() first!)
+        while ($true) {
+            $procs = @(Get-Process -Name "Ranch_Simulator-Win64-Shipping" -ErrorAction SilentlyContinue)
+            if ($procs.Count -gt 0) {
+                $seenShipping = $true
+            }
+            $now = Get-Date
+            $elapsedLaunch = ($now - $launchTime).TotalSeconds
+            if ($p.HasExited -and $procs.Count -eq 0) {
+                if ($seenShipping -or $elapsedLaunch -ge 3.0) {
+                    break
                 }
+            }
+
+            if ($procs.Count -gt 0) {
+                $hasWindow = $false
+                $cpuNow = 0.0
+                foreach ($proc in $procs) {
+                    try {
+                        if ($proc.MainWindowHandle -ne [IntPtr]::Zero) { $hasWindow = $true }
+                        if ($null -ne $proc.CPU) { $cpuNow += [double]$proc.CPU }
+                    } catch {}
+                }
+
                 if ($hasWindow) {
                     $windowSeen = $true
                     $windowGoneSince = $null
+                    $cpuSampleAt = $null
                 } elseif ($windowSeen) {
                     if ($null -eq $windowGoneSince) {
                         $windowGoneSince = $now
+                        $cpuSampleAt = $now
+                        $cpuLast = $cpuNow
+                        Write-LauncherLog "Game window closed; monitoring Shipping shutdown..."
                     }
+
                     $goneSec = ($now - $windowGoneSince).TotalSeconds
-                    if ($goneSec -ge 4.5) {
-                        $cpuElapsed = ($now - $cpuSampleAt).TotalSeconds
-                        $cpuNow = ($procs | Measure-Object -Property CPU -Sum).Sum
-                        if ($cpuElapsed -ge 2.5) {
-                            $cpuDelta = [Math]::Abs($cpuNow - $cpuLast)
-                            $recentSave = $false
-                            if (Test-Path $saveDir) {
-                                $cutoff = $now.AddSeconds(-3.0)
-                                $recentFiles = @(Get-ChildItem -Path $saveDir -Filter "*.sav" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $cutoff })
-                                if ($recentFiles.Count -gt 0) { $recentSave = $true }
-                            }
-                            if (-not $recentSave -and $cpuDelta -lt 0.15) {
-                                Write-LauncherLog ("Detected zombie EOS shutdown hang (window gone {0:N1}s, CPU delta {1:N3}s over {2:N1}s, no recent .sav writes); stopping process(es)." -f $goneSec, $cpuDelta, $cpuElapsed)
-                                foreach ($proc in $procs) {
-                                    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+                    if ($goneSec -ge 2.5) {
+                        $recentSave = $false
+                        if (Test-Path $saveDir) {
+                            $cutoff = $now.AddSeconds(-2.5)
+                            $recentFiles = @(Get-ChildItem -Path $saveDir -Filter "*.sav" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $cutoff })
+                            if ($recentFiles.Count -gt 0) { $recentSave = $true }
+                        }
+
+                        $ue4ssEnded = $false
+                        if (-not $recentSave -and (Test-Path $ue4ssLogPath)) {
+                            try {
+                                $logItem = Get-Item $ue4ssLogPath -ErrorAction SilentlyContinue
+                                if ($logItem -and $logItem.LastWriteTime -ge $launchTime) {
+                                    $tailText = (Get-Content $ue4ssLogPath -Tail 5 -ErrorAction SilentlyContinue) -join "`n"
+                                    if ($tailText -match 'Event loop end') {
+                                        $ue4ssEnded = $true
+                                    }
                                 }
-                                break
+                            } catch {}
+                        }
+
+                        if ($ue4ssEnded) {
+                            Write-LauncherLog ("Detected zombie EOS shutdown hang (UE4SS Event loop end, window gone {0:N1}s, no recent .sav writes); stopping process(es)." -f $goneSec)
+                            foreach ($proc in $procs) {
+                                Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
                             }
-                            $cpuSampleAt = $now
-                            $cpuLast = $cpuNow
+                            $stoppedZombie = $true
+                            break
+                        }
+
+                        if ($goneSec -ge 3.5) {
+                            if ($null -eq $cpuSampleAt) {
+                                $cpuSampleAt = $now
+                                $cpuLast = $cpuNow
+                            } else {
+                                $cpuElapsed = ($now - $cpuSampleAt).TotalSeconds
+                                if ($cpuElapsed -ge 1.5) {
+                                    $cpuDelta = [Math]::Abs($cpuNow - $cpuLast)
+                                    if (-not $recentSave -and $cpuDelta -lt 0.15) {
+                                        Write-LauncherLog ("Detected zombie EOS shutdown hang (window gone {0:N1}s, CPU delta {1:N3}s over {2:N1}s, no recent .sav writes); stopping process(es)." -f $goneSec, $cpuDelta, $cpuElapsed)
+                                        foreach ($proc in $procs) {
+                                            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+                                        }
+                                        $stoppedZombie = $true
+                                        break
+                                    }
+                                    $cpuSampleAt = $now
+                                    $cpuLast = $cpuNow
+                                }
+                            }
                         }
                     }
                 }
-                Start-Sleep -Milliseconds 500
+            }
+            Start-Sleep -Milliseconds 400
+        }
+
+        if ($stoppedZombie) {
+            $waitStop = [System.Diagnostics.Stopwatch]::StartNew()
+            while (-not $p.HasExited -and $waitStop.Elapsed.TotalSeconds -lt 3.0) {
+                Start-Sleep -Milliseconds 150
             }
         }
     }
