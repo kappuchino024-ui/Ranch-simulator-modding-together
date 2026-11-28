@@ -1,10 +1,10 @@
 {
   "name": "RanchDevTools",
-  "version": "1.0",
+  "version": "1.1",
   "author": "kappuchino024",
   "type": "Lua + Pak",
   "mount_point": "/Game/Mods/RanchDevTools/",
-  "description": "Нативный внутриигровой UMG Dev/Test-тулкит: бесплатная и мгновенная стройка, ластик под прицелом с защитой мира, спавнер (125+ предметов/животных/авто), время/погода/деньги, полёт/телепорты и инспектор классов.",
+  "description": "Нативный внутриигровой UMG Dev/Test-тулкит: бесплатная и мгновенная стройка, ластик под прицелом с защитой мира, спавнер (125+ предметов/животных/авто), время/погода/деньги, полёт (Space/Ctrl) и инспектор классов.",
   "keybinds": ["F1", "F2", "F3", "F4", "F5"],
-  "hooks": ["BP_MasterPrebuildPart_C:ReceiveBeginPlay"]
+  "hooks": ["BP_MasterBuildPart_C:MulticastBuildPartPlaced"]
 }

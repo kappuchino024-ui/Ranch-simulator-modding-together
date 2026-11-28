@@ -64,6 +64,6 @@ return {
         "ActorsTimeManager",
         "LightManager",
         "Population",
-        "Spawner",
+        "AnimalSpawner",
     },
 }

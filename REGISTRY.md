@@ -14,7 +14,7 @@
 | `WildlifeMod` | Valik | 1.4 | Lua | — | Збалансовані природні зустрічі диких тварин по всій карті (кооп-сумісно) + розбирання збитих авто тварин |
 | `UkrainianRadio` | Valik | 1.0 | Lua | — | Живі українські FM-станції (Radio Browser API + WMPlayer) у всіх авто без втрати сигналу |
 | `WildGeese` | Valik | 1.5 | Lua + Pak | `/Game/Mods/WildGeese/` | 3D-зграї диких гусей у небі (60 FPS, реалістичне падіння, розбирання в `BP_ChickenMeat`) |
-| `RanchDevTools` | kappuchino024 | 1.0 | Lua + Pak | `/Game/Mods/RanchDevTools/` | Нативний UMG Dev/Test-тулкит: безкоштовне і миттєве будівництво, ластик (F2), спавнер (125+ позицій), час/погода/гроші, політ (F4), телепорти та інспектор (F5) |
+| `RanchDevTools` | kappuchino024 | 1.1 | Lua + Pak | `/Game/Mods/RanchDevTools/` | Нативний UMG Dev/Test-тулкит: безкоштовне і миттєве будівництво, ластик (F2), спавнер (125+ позицій), час/погода/гроші, політ (F4 Space/Ctrl), телепорти та інспектор (F5) |
 
 ## Занятые горячие клавиши (Keybinds)
 
@@ -53,4 +53,4 @@
 | `ABP_AdvancedPopulationControl` | `WildlifeMod` | Runtime Tuning | Збалансовані зустрічі диких тварин + roadkill `DamageRifle` |
 | `Vehicle_RanchBase_C` | `NoFlyingVehicles` | Runtime Guard | Анти-зліт, фікс виходу з авто, Anti-Sway причепів |
 | `BP_Rifle_C` / `BP_Magnum_C` (постріл) | `WildGeese` | Hook | Перевірка влучання по 3D-гусях у польоті |
-| `BP_MasterPrebuildPart_C:ReceiveBeginPlay` | `RanchDevTools` | Hook | Опційна авто-добудова нових креслень (лише коли перемикач увімкнено в меню) |
+| `BP_MasterBuildPart_C:MulticastBuildPartPlaced` | `RanchDevTools` | Hook | Опційна авто-добудова нових креслень після реального розміщення (лише коли перемикач увімкнено в меню) |

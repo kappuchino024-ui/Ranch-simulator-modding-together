@@ -363,8 +363,12 @@ local function buildMenuTree(widget)
 
     -- 1. Header Bar
     local hdrRow = makeRow(tree)
-    local titleTxt = makeText(tree, "RANCH DEV TOOLS  v1.0", 19, COL.TEXT_ACCENT, false)
+    local titleTxt = makeText(tree, "RANCH DEV TOOLS  v1.1", 19, COL.TEXT_ACCENT, false)
     addHChild(hdrRow, titleTxt, 12, 1.0)
+    local fixFocusBtn = makeButton(tree, "Сброс ввода", 12, function()
+        if handlers.forceRestoreInput then handlers.forceRestoreInput() end
+    end, function() return COL.BTN_AMBER end)
+    addHChild(hdrRow, fixFocusBtn, 8, 0)
     local closeBtn = makeButton(tree, "Закрыть (F1)", 13, function()
         if handlers.onToggleMenu then handlers.onToggleMenu() end
     end, function() return COL.BTN_RED end)
@@ -643,7 +647,7 @@ local function buildMenuTree(widget)
             "Полёт / NoClip (F4)",
             function() handlers.toggleFly() end,
             function() return handlers.getState().flyMode and COL.BTN_GREEN or COL.BTN_SLATE end,
-            function() return "Полёт / NoClip (F4): " .. (handlers.getState().flyMode and "ВКЛ" or "ВЫКЛ") end,
+            function() return "Полёт (F4 | Space↑ Ctrl↓): " .. (handlers.getState().flyMode and "ВКЛ" or "ВЫКЛ") end,
             "Бессмертие (GodMode)",
             function() handlers.toggleGod() end,
             function() return handlers.getState().godMode and COL.BTN_GREEN or COL.BTN_SLATE end,
@@ -725,10 +729,10 @@ local function buildMenuTree(widget)
 
         local s2 = makeSection(tree, p, "Горячие клавиши")
         local keysTxt = makeText(tree,
-            "F1 — Открыть / закрыть это меню\n" ..
+            "F1 (или Esc) — Открыть / закрыть это меню\n" ..
             "F2 — Уничтожить объект под прицелом (только при активном Ластике)\n" ..
             "F3 — Мгновенно достроить чертёж под прицелом\n" ..
-            "F4 — Вкл / выкл Полёт (NoClip)\n" ..
+            "F4 — Вкл / выкл Полёт (Space вверх, Left Ctrl вниз, Shift ускорение ×2)\n" ..
             "F5 — Инспектировать объект + записать в inspector_log.txt",
             12, COL.TEXT_MUTED, true
         )
@@ -867,7 +871,20 @@ function M.isMenuOpen()
     return menuOpen
 end
 
-function M.setMenuOpen(pc, world, open)
+function M.restoreGameInput(pc, world)
+    local cls = ensureClasses()
+    if not pc or not pc:IsValid() then return end
+    pcall(function() pc.bShowMouseCursor = false end)
+    pcall(function() cls.WBL:SetInputMode_GameOnly(pc, true) end)
+    pcall(function() cls.WBL:SetFocusToGameViewport() end)
+    pcall(function() pc:SetIgnoreMoveInput(false) end)
+    pcall(function() pc:SetIgnoreLookInput(false) end)
+    pcall(function() pc:ResetIgnoreMoveInput() end)
+    pcall(function() pc:ResetIgnoreLookInput() end)
+    pcall(function() pc:ResetIgnoreInputFlags() end)
+end
+
+function M.setMenuOpen(pc, world, open, fromEsc)
     if not M.ensureWidgets(pc, world) then return false end
     local cls = ensureClasses()
     menuOpen = (open == true)
@@ -878,14 +895,24 @@ function M.setMenuOpen(pc, world, open)
         pcall(function() cls.WBL:SetInputMode_GameAndUIEx(pc, menuWidget, 0, false, false) end)
     else
         menuWidget:SetVisibility(1) -- Collapsed
-        pcall(function() pc.bShowMouseCursor = false end)
-        pcall(function() cls.WBL:SetInputMode_GameOnly(pc, false) end)
+        local paused = false
+        if fromEsc and world and world:IsValid() then
+            pcall(function()
+                local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
+                if gs and gs:IsValid() then
+                    paused = (gs:IsGamePaused(world) == true)
+                end
+            end)
+        end
+        if not paused then
+            M.restoreGameInput(pc, world)
+        end
     end
     return true
 end
 
 function M.toggleMenu(pc, world)
-    return M.setMenuOpen(pc, world, not menuOpen)
+    return M.setMenuOpen(pc, world, not menuOpen, false)
 end
 
 function M.setToast(msg)

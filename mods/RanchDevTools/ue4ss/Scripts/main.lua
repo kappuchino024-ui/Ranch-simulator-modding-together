@@ -1,4 +1,4 @@
--- RanchDevTools v1.0 for Ranch Simulator (UE 5.7.4 / UE4SS v4.0+)
+-- RanchDevTools v1.1 for Ranch Simulator (UE 5.7.4 / UE4SS v4.0+)
 -- Native UMG + UE4SS Lua modding/testing toolkit.
 -- All cheat toggles default to OFF on startup.
 
@@ -39,19 +39,24 @@ local state = {
 }
 
 local pending = {
-    toggleMenu = false,
-    erase      = false,
-    buildAim   = false,
-    toggleFly  = false,
-    inspect    = false,
+    toggleMenu   = false,
+    escClose     = false,
+    restoreInput = false,
+    erase        = false,
+    buildAim     = false,
+    toggleFly    = false,
+    inspect      = false,
 }
 
 local lastKeyAt = {}
 local tickInFlight = false
 local autoBuildHooked = false
 local pendingAutoBuilds = {} -- { { actor = a, runAt = t }, ... }
+local autoBuildQueuedAddrs = {}
 local origWalkSpeed = nil
 local origFlySpeed = nil
+local origGravityScale = nil
+local lastFlyTickAt = nil
 local lastHudCheck = 0
 local lastAmmoCheck = 0
 local customWaypoints = { [1] = nil, [2] = nil }
@@ -160,8 +165,40 @@ local function notify(msg)
 end
 
 -- ============================================================================
--- LINE TRACE UNDER CROSSHAIR (UE 5.7 FHitResult)
+-- LINE TRACE UNDER CROSSHAIR (UE 5.7 FHitResult -> owning AActor)
 -- ============================================================================
+local cachedActorClass = nil
+local function resolveHitActor(obj)
+    if not obj or not obj:IsValid() then return nil end
+    if not cachedActorClass or not cachedActorClass:IsValid() then
+        cachedActorClass = StaticFindObject("/Script/Engine.Actor")
+    end
+    local actorCls = cachedActorClass
+    if actorCls and actorCls:IsValid() then
+        local okIsA, isA = pcall(function() return obj:IsA(actorCls) end)
+        if okIsA and isA then return obj end
+    end
+
+    -- In UE 5.7 HitObjectHandle.ReferenceObject often returns UPrimitiveComponent
+    local okOwn, owner = pcall(function() return obj:GetOwner() end)
+    if okOwn and owner and owner:IsValid() then
+        return owner
+    end
+
+    -- Fallback: walk GetOuter() chain up to 6 levels to find owning AActor
+    local cur = obj
+    for _ = 1, 6 do
+        local okOut, outer = pcall(function() return cur:GetOuter() end)
+        if not okOut or not outer or not outer:IsValid() then break end
+        if actorCls and actorCls:IsValid() then
+            local okIsA, isA = pcall(function() return outer:IsA(actorCls) end)
+            if okIsA and isA then return outer end
+        end
+        cur = outer
+    end
+    return nil
+end
+
 local function traceUnderCrosshair(maxDist)
     local pc, pawn, world = getPlayerContext()
     if not pc or not world then return nil end
@@ -207,13 +244,23 @@ local function traceUnderCrosshair(maxDist)
 
     if not okTrace or not wasHit then return nil end
 
-    local hitActor = nil
+    local rawObj = nil
     pcall(function()
         if hitRes.HitObjectHandle and hitRes.HitObjectHandle.ReferenceObject then
-            local a = hitRes.HitObjectHandle.ReferenceObject:Get()
-            if a and a:IsValid() then hitActor = a end
+            local o = hitRes.HitObjectHandle.ReferenceObject:Get()
+            if o and o:IsValid() then rawObj = o end
         end
     end)
+    if not rawObj then
+        pcall(function()
+            if hitRes.Component then
+                local comp = hitRes.Component:Get()
+                if comp and comp:IsValid() then rawObj = comp end
+            end
+        end)
+    end
+
+    local hitActor = resolveHitActor(rawObj)
 
     local impact = hitRes.ImpactPoint or hitRes.Location or endLoc
     local dx = impact.X - startLoc.X
@@ -223,6 +270,7 @@ local function traceUnderCrosshair(maxDist)
 
     return {
         actor    = hitActor,
+        rawObj   = rawObj,
         location = impact,
         distCm   = distCm,
         distM    = distCm / 100.0,
@@ -260,23 +308,47 @@ local function isPrebuildActor(actor)
     return string.find(clsName, "prebuild", 1, true) ~= nil
 end
 
+local function isPreviewBuildPart(actor, pawn)
+    if not actor or not actor:IsValid() then return true end
+    local okPrev, prevFlag = pcall(function() return actor.Preview end)
+    if okPrev and prevFlag == true then return true end
+    if pawn and pawn:IsValid() then
+        local isPreviewObj = false
+        pcall(function()
+            local bcomp = pawn.PlayerBuildingComponent
+            if bcomp and bcomp:IsValid() then
+                local pActor = bcomp.PreviewActor
+                if pActor and pActor:IsValid() and pActor:GetAddress() == actor:GetAddress() then
+                    isPreviewObj = true
+                end
+            end
+        end)
+        if isPreviewObj then return true end
+    end
+    return false
+end
+
 local function instantBuildCrosshair()
+    local _, pawn = getPlayerContext()
     local hit = traceUnderCrosshair(config.BuildTraceDist)
     if not hit or not hit.actor then
         notify("Нет цели под прицелом.")
         return
     end
     local a = hit.actor
-    local ok = false
-    if isPrebuildActor(a) then
-        ok = pcall(function() a:Build() end)
-    else
-        ok = pcall(function() a:Build() end)
+    if isPreviewBuildPart(a, pawn) then
+        notify("Сначала размести чертёж в мире, потом достраивай!")
+        return
     end
+    if not isPrebuildActor(a) then
+        notify("Объект под прицелом не является чертежом (" .. shortClassName(a) .. ")")
+        return
+    end
+    local ok = pcall(function() a:Build() end)
     if ok then
         notify("Достроен объект: " .. shortClassName(a))
     else
-        notify("Объект под прицелом не является чертежом (" .. shortClassName(a) .. ")")
+        notify("Не удалось достроить: " .. shortClassName(a))
     end
 end
 
@@ -292,14 +364,17 @@ local function instantBuildAll()
     local count = 0
     for i = 1, #all do
         local a = all[i]
-        if a and a:IsValid() and not isCDO(a) and not a:IsActorBeingDestroyed() then
-            local okL, loc = pcall(function() return a:K2_GetActorLocation() end)
-            if okL and loc then
-                local dx, dy, dz = loc.X - pLoc.X, loc.Y - pLoc.Y, loc.Z - pLoc.Z
-                local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
-                if dist <= config.BuildAllRadius then
-                    if pcall(function() a:Build() end) then
-                        count = count + 1
+        if a and a:IsValid() and not isCDO(a) and not isPreviewBuildPart(a, pawn) then
+            local okDest, dest = pcall(function() return a:IsActorBeingDestroyed() end)
+            if not (okDest and dest) then
+                local okL, loc = pcall(function() return a:K2_GetActorLocation() end)
+                if okL and loc then
+                    local dx, dy, dz = loc.X - pLoc.X, loc.Y - pLoc.Y, loc.Z - pLoc.Z
+                    local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    if dist <= config.BuildAllRadius then
+                        if pcall(function() a:Build() end) then
+                            count = count + 1
+                        end
                     end
                 end
             end
@@ -310,20 +385,26 @@ end
 
 local function tryRegisterAutoBuildHook()
     if autoBuildHooked then return end
-    local cls = StaticFindObject("/Game/PlayerBuildingSystemV2/Blueprints/BuildParts/BP_MasterPrebuildPart.BP_MasterPrebuildPart_C")
+    local cls = StaticFindObject("/Game/PlayerBuildingSystemV2/Blueprints/BuildParts/BP_MasterBuildPart.BP_MasterBuildPart_C")
     if not cls or not cls:IsValid() then return end
     local ok = pcall(function()
-        RegisterHook("/Game/PlayerBuildingSystemV2/Blueprints/BuildParts/BP_MasterPrebuildPart.BP_MasterPrebuildPart_C:ReceiveBeginPlay", function(ctx)
+        RegisterHook("/Game/PlayerBuildingSystemV2/Blueprints/BuildParts/BP_MasterBuildPart.BP_MasterBuildPart_C:MulticastBuildPartPlaced", function(ctx)
             if not state.autoBuild then return end
             local selfActor = ctx and ctx:get()
-            if selfActor and selfActor:IsValid() and not isCDO(selfActor) then
-                pendingAutoBuilds[#pendingAutoBuilds + 1] = { actor = selfActor, runAt = os.clock() + 0.20 }
+            if not selfActor or not selfActor:IsValid() or isCDO(selfActor) then return end
+            if not isPrebuildActor(selfActor) then return end
+            local _, pawn = getPlayerContext()
+            if isPreviewBuildPart(selfActor, pawn) then return end
+            local addr = selfActor:GetAddress()
+            if addr and not autoBuildQueuedAddrs[addr] then
+                autoBuildQueuedAddrs[addr] = true
+                pendingAutoBuilds[#pendingAutoBuilds + 1] = { actor = selfActor, addr = addr, runAt = os.clock() + 0.25 }
             end
         end)
     end)
     if ok then
         autoBuildHooked = true
-        log("Hooked BP_MasterPrebuildPart_C:ReceiveBeginPlay for optional AutoInstantBuild")
+        log("Hooked BP_MasterBuildPart_C:MulticastBuildPartPlaced for AutoInstantBuild")
     end
 end
 
@@ -331,7 +412,11 @@ end
 -- 2. ERASER SYSTEM (F2) WITH HARD WORLD PROTECTION
 -- ============================================================================
 local function classifyAndCheckErase(actor)
-    if not actor or not actor:IsValid() or isCDO(actor) or actor:IsActorBeingDestroyed() then
+    if not actor or not actor:IsValid() or isCDO(actor) then
+        return false, "недействителен"
+    end
+    local okDest, beingDestroyed = pcall(function() return actor:IsActorBeingDestroyed() end)
+    if not okDest or beingDestroyed then
         return false, "недействителен"
     end
     local clsName = shortClassName(actor)
@@ -582,13 +667,29 @@ end
 -- ============================================================================
 -- 5. PLAYER, MOVEMENT, TELEPORTS & VEHICLES
 -- ============================================================================
-local function applyMovement(pawn)
+local KEY_SPACE = nil
+local KEY_CTRL  = nil
+local KEY_SHIFT = nil
+local function ensureFlyKeys()
+    if not KEY_SPACE then KEY_SPACE = { KeyName = FName("SpaceBar") } end
+    if not KEY_CTRL  then KEY_CTRL  = { KeyName = FName("LeftControl") } end
+    if not KEY_SHIFT then KEY_SHIFT = { KeyName = FName("LeftShift") } end
+end
+
+local function isKeyHeld(pc, fkey)
+    if not pc or not pc:IsValid() or not fkey then return false end
+    local ok, down = pcall(function() return pc:IsInputKeyDown(fkey) end)
+    return ok and down == true
+end
+
+local function applyMovement(pc, pawn, dt)
     if not isMainCharacter(pawn) then return end
     pcall(function()
         local cmc = pawn.CharacterMovement
         if not cmc or not cmc:IsValid() then return end
         if origWalkSpeed == nil then origWalkSpeed = cmc.MaxWalkSpeed end
         if origFlySpeed == nil then origFlySpeed = cmc.MaxFlySpeed end
+        if origGravityScale == nil then origGravityScale = cmc.GravityScale end
 
         if state.speedMult > 1.05 then
             cmc.MaxWalkSpeed = (origWalkSpeed or 600.0) * state.speedMult
@@ -597,34 +698,58 @@ local function applyMovement(pawn)
         end
 
         if state.flyMode then
-            cmc.MaxFlySpeed = 1400.0 * state.speedMult
-            cmc.BrakingDecelerationFlying = 4000.0
+            ensureFlyKeys()
+            local turbo = (not ui.isMenuOpen() and isKeyHeld(pc, KEY_SHIFT)) and 2.0 or 1.0
+            cmc.GravityScale = 0.0
+            cmc.MaxFlySpeed = 1400.0 * state.speedMult * turbo
+            cmc.BrakingDecelerationFlying = 5000.0
             cmc:SetMovementMode(5, 0) -- MOVE_Flying
             pawn:SetActorEnableCollision(false)
+
+            -- Keep vertical hover stable (zero gravity drift) and move smoothly on Space / LeftCtrl
+            pcall(function()
+                local vel = cmc.Velocity
+                if vel then
+                    cmc.Velocity = { X = vel.X, Y = vel.Y, Z = 0.0 }
+                end
+            end)
+
+            if not ui.isMenuOpen() and dt and dt > 0 then
+                local up   = isKeyHeld(pc, KEY_SPACE) and 1.0 or 0.0
+                local down = isKeyHeld(pc, KEY_CTRL)  and 1.0 or 0.0
+                local dz = up - down
+                if dz ~= 0.0 then
+                    local loc = pawn:K2_GetActorLocation()
+                    local stepZ = dz * 900.0 * state.speedMult * turbo * dt
+                    pawn:K2_SetActorLocation({ X = loc.X, Y = loc.Y, Z = loc.Z + stepZ }, false, {}, true)
+                end
+            end
         end
     end)
 end
 
 local function toggleFly()
-    local _, pawn = getPlayerContext()
+    local pc, pawn = getPlayerContext()
     if not isMainCharacter(pawn) then
         notify("Полёт работает только пешком (вне транспорта).")
         return
     end
     state.flyMode = not state.flyMode
+    lastFlyTickAt = os.clock()
     pcall(function()
         local cmc = pawn.CharacterMovement
         if state.flyMode then
-            applyMovement(pawn)
+            applyMovement(pc, pawn, 0)
         else
             pawn:SetActorEnableCollision(true)
             if cmc and cmc:IsValid() then
+                cmc.GravityScale = origGravityScale or 1.0
                 cmc:SetMovementMode(1, 0) -- MOVE_Walking
                 if origFlySpeed ~= nil then cmc.MaxFlySpeed = origFlySpeed end
             end
         end
     end)
-    notify("Полёт / NoClip (F4): " .. (state.flyMode and "ВКЛ" or "ВЫКЛ"))
+    notify("Полёт (F4 | Space↑ Ctrl↓): " .. (state.flyMode and "ВКЛ" or "ВЫКЛ"))
 end
 
 local function toggleGod()
@@ -650,8 +775,8 @@ end
 
 local function setSpeedMult(mult)
     state.speedMult = mult
-    local _, pawn = getPlayerContext()
-    applyMovement(pawn)
+    local pc, pawn = getPlayerContext()
+    applyMovement(pc, pawn, 0)
     notify(string.format("Скорость передвижения: %.1fx", mult))
 end
 
@@ -808,7 +933,7 @@ local function updateHudLive()
     if state.eraserMode then badges[#badges + 1] = "[ЛАСТИК: F2]" end
     if state.freeBuild  then badges[#badges + 1] = "[БЕСПЛ. СТРОЙКА]" end
     if state.autoBuild  then badges[#badges + 1] = "[АВТО-СТРОЙКА]" end
-    if state.flyMode    then badges[#badges + 1] = "[ПОЛЁТ: F4]" end
+    if state.flyMode    then badges[#badges + 1] = "[ПОЛЁТ: Space↑ Ctrl↓ F4]" end
     if state.godMode    then badges[#badges + 1] = "[GOD]" end
     if state.infAmmo    then badges[#badges + 1] = "[БЕСК. ПАТРОНЫ]" end
     if math.abs(state.timeScale - 1.0) > 0.05 then
@@ -849,6 +974,7 @@ end
 ui.init(catalog, {
     getState             = function() return state end,
     onToggleMenu         = function() pending.toggleMenu = true end,
+    forceRestoreInput    = function() pending.restoreInput = true end,
     toggleFreeBuild      = toggleFreeBuild,
     toggleAutoBuild      = toggleAutoBuild,
     instantBuildCrosshair= instantBuildCrosshair,
@@ -903,17 +1029,32 @@ bindKey(config.KeyInstantBuild,  "buildAim")
 bindKey(config.KeyToggleFly,     "toggleFly")
 bindKey(config.KeyInspectTarget, "inspect")
 
-log("v1.0 loaded! Press F1 in-game to open RanchDevTools menu.")
+do
+    local registerKey = RegisterKeyBindAsync or RegisterKeyBind
+    registerKey(Key.ESCAPE, function()
+        if not ui.isMenuOpen() then return end
+        local now = os.clock()
+        if (now - (lastKeyAt["escClose"] or 0)) < 0.20 then return end
+        lastKeyAt["escClose"] = now
+        pending.escClose = true
+    end)
+end
 
--- Main lightweight async loop (polls buttons at ~25ms when menu open, updates HUD/movement at ~150ms)
-LoopAsync(25, function()
+log("v1.1 loaded! Press F1 in-game to open RanchDevTools menu.")
+
+-- Main lightweight async loop (polls buttons at ~20ms when menu open, updates HUD/movement/fly)
+LoopAsync(20, function()
     if tickInFlight then return false end
-    local needWork = pending.toggleMenu or pending.erase or pending.buildAim or pending.toggleFly or pending.inspect
+    local needWork = pending.toggleMenu or pending.escClose or pending.restoreInput
+                     or pending.erase or pending.buildAim or pending.toggleFly or pending.inspect
                      or ui.isMenuOpen() or (#pendingAutoBuilds > 0) or state.flyMode or state.freeBuild
                      or state.godMode or state.infAmmo or (state.speedMult > 1.05) or state.eraserMode
                      or state.hudInspector or (not autoBuildHooked)
 
-    if not needWork then return false end
+    if not needWork then
+        lastFlyTickAt = nil
+        return false
+    end
 
     tickInFlight = true
     ExecuteInGameThread(function()
@@ -925,6 +1066,18 @@ LoopAsync(25, function()
             if pending.toggleMenu then
                 pending.toggleMenu = false
                 ui.toggleMenu(pc, world)
+            end
+            if pending.escClose then
+                pending.escClose = false
+                if ui.isMenuOpen() then
+                    ui.setMenuOpen(pc, world, false, true)
+                end
+            end
+            if pending.restoreInput then
+                pending.restoreInput = false
+                ui.setMenuOpen(pc, world, false, false)
+                ui.restoreGameInput(pc, world)
+                notify("Фокус и управление игрой восстановлены.")
             end
 
             if ui.isMenuOpen() then
@@ -948,16 +1101,20 @@ LoopAsync(25, function()
                 inspectTarget(true)
             end
 
-            -- Process queued auto-builds
+            -- Process queued auto-builds (only non-preview real placed blueprints)
             local now = os.clock()
             if #pendingAutoBuilds > 0 then
                 local keep = {}
                 for i = 1, #pendingAutoBuilds do
                     local item = pendingAutoBuilds[i]
                     if now >= item.runAt then
-                        if item.actor and item.actor:IsValid() and not item.actor:IsActorBeingDestroyed() then
-                            pcall(function() item.actor:Build() end)
+                        if item.actor and item.actor:IsValid() and not isPreviewBuildPart(item.actor, pawn) then
+                            local okD, dest = pcall(function() return item.actor:IsActorBeingDestroyed() end)
+                            if not (okD and dest) then
+                                pcall(function() item.actor:Build() end)
+                            end
                         end
+                        if item.addr then autoBuildQueuedAddrs[item.addr] = nil end
                     else
                         keep[#keep + 1] = item
                     end
@@ -965,10 +1122,13 @@ LoopAsync(25, function()
                 pendingAutoBuilds = keep
             end
 
+            local dt = lastFlyTickAt and math.min(0.08, math.max(0.001, now - lastFlyTickAt)) or 0.02
+            lastFlyTickAt = now
+
             -- Keep movement / freeBuild / god / infAmmo enforced while toggled ON
             if pawn and isMainCharacter(pawn) then
                 if state.freeBuild then applyFreeBuildToPawn(pawn) end
-                if state.flyMode or state.speedMult > 1.05 then applyMovement(pawn) end
+                if state.flyMode or state.speedMult > 1.05 then applyMovement(pc, pawn, dt) end
                 if state.godMode then
                     pcall(function() pawn.CanTakeDamage = false end)
                 end
