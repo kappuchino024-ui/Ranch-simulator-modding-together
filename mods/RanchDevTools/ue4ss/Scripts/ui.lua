@@ -1,50 +1,128 @@
--- RanchDevTools v1.0 — Native In-Game UMG Interface
--- Builds sleek dark-glass menu (WBP_DevToolsMenu_C) and HUD badge (WBP_DevToolsHUD_C).
+-- RanchDevTools v1.3 — Native In-Game UMG Interface (Ranch Simulator Native Style)
+-- Matches the game's Esc Menu, Settings & Glossary palette in UE Linear RGB (see shared/ranch_ui_style.md).
 
 local M = {}
 
 local MENU_CLASS_PATH = "/Game/Mods/RanchDevTools/WBP_DevToolsMenu.WBP_DevToolsMenu_C"
 local HUD_CLASS_PATH  = "/Game/Mods/RanchDevTools/WBP_DevToolsHUD.WBP_DevToolsHUD_C"
-local TEX_PANEL_PATH  = "/Game/Mods/RanchDevTools/T_DevPanelBg.T_DevPanelBg"
-local TEX_CARD_PATH   = "/Game/Mods/RanchDevTools/T_DevCardBg.T_DevCardBg"
-local TEX_BTN_PATH    = "/Game/Mods/RanchDevTools/T_DevBtnBg.T_DevBtnBg"
-local TEX_HUD_PATH    = "/Game/Mods/RanchDevTools/T_DevHudBg.T_DevHudBg"
 
--- Color palette (RGBA floats)
+-- Linear RGBA palette sampled from Ranch Simulator native menus
 local COL = {
-    TRANSPARENT = { R = 0.0,  G = 0.0,  B = 0.0,  A = 0.0  },
-    PANEL_BG    = { R = 0.08, G = 0.10, B = 0.14, A = 0.96 },
-    CARD_BG     = { R = 0.12, G = 0.14, B = 0.20, A = 0.94 },
-    HUD_BG      = { R = 0.06, G = 0.08, B = 0.12, A = 0.88 },
-    WHITE       = { R = 1.0,  G = 1.0,  B = 1.0,  A = 1.0  },
-    TEXT_MAIN   = { R = 0.92, G = 0.94, B = 0.98, A = 1.0  },
-    TEXT_MUTED  = { R = 0.62, G = 0.68, B = 0.80, A = 1.0  },
-    TEXT_ACCENT = { R = 0.42, G = 0.72, B = 1.0,  A = 1.0  },
-    TEXT_GREEN  = { R = 0.40, G = 0.90, B = 0.55, A = 1.0  },
-    TEXT_RED    = { R = 0.96, G = 0.42, B = 0.42, A = 1.0  },
-    BTN_SLATE   = { R = 0.18, G = 0.21, B = 0.29, A = 1.0  },
-    BTN_BLUE    = { R = 0.22, G = 0.45, B = 0.82, A = 1.0  },
-    BTN_GREEN   = { R = 0.17, G = 0.58, B = 0.34, A = 1.0  },
-    BTN_RED     = { R = 0.68, G = 0.20, B = 0.22, A = 1.0  },
-    BTN_AMBER   = { R = 0.72, G = 0.48, B = 0.14, A = 1.0  },
+    TRANSPARENT   = { R = 0.0,    G = 0.0,    B = 0.0,    A = 0.0  },
+    WHITE         = { R = 1.0,    G = 1.0,    B = 1.0,    A = 1.0  },
+    SCRIM_BG      = { R = 0.0,    G = 0.0,    B = 0.0,    A = 0.30 },
+    PANEL_BG      = { R = 0.0110, G = 0.0165, B = 0.0245, A = 0.86 }, -- #1C252E translucent
+    CARD_BG       = { R = 0.0065, G = 0.0102, B = 0.0158, A = 0.80 }, -- #121921
+    HUD_BG        = { R = 0.0110, G = 0.0165, B = 0.0245, A = 0.84 }, -- #1C252E HUD
+    BORDER_PANEL  = { R = 0.0409, G = 0.0561, B = 0.0823, A = 0.90 }, -- #394351 Esc menu trim
+    BORDER_CARD   = { R = 0.0280, G = 0.0360, B = 0.0520, A = 0.70 },
+    GOLD          = { R = 0.6939, G = 0.6308, B = 0.3185, A = 1.0  }, -- #D9D099 signature accent
+    TEXT_BRIGHT   = { R = 0.88,   G = 0.91,   B = 0.95,   A = 1.0  }, -- #F0F4F8
+    TEXT_MAIN     = { R = 0.61,   G = 0.66,   B = 0.74,   A = 1.0  }, -- #CDD5E0
+    TEXT_SECTION  = { R = 0.47,   G = 0.53,   B = 0.63,   A = 1.0  }, -- #B6C1D1
+    TEXT_MUTED    = { R = 0.27,   G = 0.32,   B = 0.41,   A = 1.0  }, -- #8E9AAB
+    TEXT_DANGER   = { R = 0.81,   G = 0.48,   B = 0.49,   A = 1.0  }, -- #E8B8BA
+}
+
+-- Semantic button & row styles (no neon traffic-light fills)
+local VARIANTS = {
+    default = {
+        fillN   = { R = 0.0095, G = 0.0135, B = 0.0205, A = 0.90 },
+        fillH   = { R = 0.0180, G = 0.0250, B = 0.0380, A = 0.95 },
+        fillP   = { R = 0.0065, G = 0.0095, B = 0.0145, A = 0.95 },
+        borderN = { R = 0.0610, G = 0.0760, B = 0.1190, A = 0.85 },
+        borderH = COL.GOLD,
+        borderP = COL.GOLD,
+        borderW = 1.0,
+        radius  = 3.0,
+        text    = COL.TEXT_MAIN,
+    },
+    outline = {
+        fillN   = { R = 0.0130, G = 0.0180, B = 0.0270, A = 0.92 },
+        fillH   = { R = 0.0240, G = 0.0320, B = 0.0480, A = 0.96 },
+        fillP   = { R = 0.0080, G = 0.0110, B = 0.0170, A = 0.96 },
+        borderN = { R = 0.2120, G = 0.2380, B = 0.2790, A = 0.92 }, -- #7F8690 Apply button trim
+        borderH = COL.GOLD,
+        borderP = COL.GOLD,
+        borderW = 1.2,
+        radius  = 3.0,
+        text    = COL.TEXT_BRIGHT,
+    },
+    active = {
+        fillN   = { R = 0.0190, G = 0.0200, B = 0.0140, A = 0.94 },
+        fillH   = { R = 0.0290, G = 0.0300, B = 0.0200, A = 0.96 },
+        fillP   = { R = 0.0140, G = 0.0150, B = 0.0100, A = 0.96 },
+        borderN = COL.GOLD,
+        borderH = COL.GOLD,
+        borderP = COL.GOLD,
+        borderW = 1.4,
+        radius  = 3.0,
+        text    = COL.GOLD,
+    },
+    danger = {
+        fillN   = { R = 0.0170, G = 0.0100, B = 0.0110, A = 0.92 },
+        fillH   = { R = 0.0290, G = 0.0140, B = 0.0160, A = 0.96 },
+        fillP   = { R = 0.0120, G = 0.0070, B = 0.0080, A = 0.96 },
+        borderN = { R = 0.3600, G = 0.0760, B = 0.0840, A = 0.92 }, -- #A34E52 muted crimson
+        borderH = { R = 0.5600, G = 0.1300, B = 0.1400, A = 1.0  },
+        borderP = { R = 0.5600, G = 0.1300, B = 0.1400, A = 1.0  },
+        borderW = 1.2,
+        radius  = 3.0,
+        text    = COL.TEXT_DANGER,
+    },
+    listOdd = {
+        fillN   = { R = 0.0170, G = 0.0210, B = 0.0290, A = 0.90 }, -- #232830 Glossary odd row
+        fillH   = { R = 0.0250, G = 0.0310, B = 0.0430, A = 0.96 },
+        fillP   = { R = 0.0110, G = 0.0140, B = 0.0200, A = 0.96 },
+        borderN = { R = 0.0320, G = 0.0380, B = 0.0500, A = 0.65 },
+        borderH = COL.GOLD,
+        borderP = COL.GOLD,
+        borderW = 1.0,
+        radius  = 2.0,
+        text    = COL.TEXT_MAIN,
+    },
+    listEven = {
+        fillN   = { R = 0.0110, G = 0.0140, B = 0.0200, A = 0.90 }, -- #1B2028 Glossary even row
+        fillH   = { R = 0.0220, G = 0.0280, B = 0.0390, A = 0.96 },
+        fillP   = { R = 0.0085, G = 0.0110, B = 0.0160, A = 0.96 },
+        borderN = { R = 0.0320, G = 0.0380, B = 0.0500, A = 0.65 },
+        borderH = COL.GOLD,
+        borderP = COL.GOLD,
+        borderW = 1.0,
+        radius  = 2.0,
+        text    = COL.TEXT_MAIN,
+    },
+    tabActive = {
+        fillN   = { R = 0.0130, G = 0.0190, B = 0.0280, A = 0.92 }, -- #1C232B Settings active tab
+        fillH   = { R = 0.0170, G = 0.0240, B = 0.0350, A = 0.95 },
+        fillP   = { R = 0.0100, G = 0.0140, B = 0.0220, A = 0.95 },
+        borderN = COL.TRANSPARENT,
+        borderH = COL.TRANSPARENT,
+        borderP = COL.TRANSPARENT,
+        borderW = 0.0,
+        radius  = 2.0,
+        text    = COL.TEXT_BRIGHT,
+    },
+    tabInactive = {
+        fillN   = { R = 0.0120, G = 0.0160, B = 0.0240, A = 0.0  },
+        fillH   = { R = 0.0120, G = 0.0170, B = 0.0260, A = 0.72 },
+        fillP   = { R = 0.0090, G = 0.0120, B = 0.0190, A = 0.85 },
+        borderN = COL.TRANSPARENT,
+        borderH = COL.TRANSPARENT,
+        borderP = COL.TRANSPARENT,
+        borderW = 0.0,
+        radius  = 2.0,
+        text    = COL.TEXT_MUTED,
+    },
 }
 
 local function slateColor(c)
     return { SpecifiedColor = c, ColorUseRule = 0 }
 end
 
-local function loadAssetBlocking(assetPath)
-    local obj = StaticFindObject(assetPath)
-    if obj and obj:IsValid() then return obj end
-    local ok, loaded = pcall(function()
-        local ksl = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
-        if not ksl or not ksl:IsValid() then return nil end
-        local sp = ksl:MakeSoftObjectPath(assetPath)
-        local sr = ksl:Conv_SoftObjPathToSoftObjRef(sp)
-        return ksl:LoadAsset_Blocking(sr)
-    end)
-    if ok and loaded and loaded:IsValid() then return loaded end
-    return nil
+local function makeMargin(l, t, r, b)
+    -- UE 5.7 FMargin reflection uses lowercase `bottom`
+    return { Left = l or 0, Top = t or 0, Right = r or 0, bottom = b or 0 }
 end
 
 local function loadClassBlocking(classPath)
@@ -66,16 +144,18 @@ local C = nil
 local function ensureClasses()
     if C then return C end
     C = {
-        CanvasPanel   = StaticFindObject("/Script/UMG.CanvasPanel"),
-        VerticalBox   = StaticFindObject("/Script/UMG.VerticalBox"),
-        HorizontalBox = StaticFindObject("/Script/UMG.HorizontalBox"),
-        Border        = StaticFindObject("/Script/UMG.Border"),
-        Button        = StaticFindObject("/Script/UMG.Button"),
-        TextBlock     = StaticFindObject("/Script/UMG.TextBlock"),
-        EditableText  = StaticFindObject("/Script/UMG.EditableTextBox"),
-        Spacer        = StaticFindObject("/Script/UMG.Spacer"),
-        UserWidget    = StaticFindObject("/Script/UMG.UserWidget"),
-        WBL           = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary"),
+        CanvasPanel    = StaticFindObject("/Script/UMG.CanvasPanel"),
+        VerticalBox    = StaticFindObject("/Script/UMG.VerticalBox"),
+        HorizontalBox  = StaticFindObject("/Script/UMG.HorizontalBox"),
+        Border         = StaticFindObject("/Script/UMG.Border"),
+        BackgroundBlur = StaticFindObject("/Script/UMG.BackgroundBlur"),
+        Button         = StaticFindObject("/Script/UMG.Button"),
+        TextBlock      = StaticFindObject("/Script/UMG.TextBlock"),
+        EditableText   = StaticFindObject("/Script/UMG.EditableTextBox"),
+        SizeBox        = StaticFindObject("/Script/UMG.SizeBox"),
+        Spacer         = StaticFindObject("/Script/UMG.Spacer"),
+        UserWidget     = StaticFindObject("/Script/UMG.UserWidget"),
+        WBL            = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary"),
     }
     return C
 end
@@ -88,8 +168,8 @@ local ownedPcAddr = nil
 local menuOpen = false
 local activeTab = 1
 
-local buttons = {} -- { btn, onClick, getColor, labelTxt, getText, wasPressed, lastClick }
-local tabButtons = {}
+local buttons = {} -- { btn, labelTxt, onClick, getVariant, getText, compact, isTab, lastVariant, wasPressed, lastClick }
+local tabEntries = {}
 local tabPanels = {}
 
 local toastTxt = nil
@@ -109,7 +189,6 @@ local spawnerPage = 1
 local filteredCatalog = {}
 local fullCatalog = {}
 
-local texPanel, texCard, texBtn, texHud
 local handlers = nil
 
 local function makeWidget(cls, tree)
@@ -134,65 +213,134 @@ local function makeText(tree, str, fontSize, color, wrap)
     return txt
 end
 
-local function makeSpacer(tree, w, h)
+local function applyRoundedBorder(border, fillCol, borderCol, radius, borderWidth, padL, padT, padR, padB)
+    pcall(function()
+        local br = border.Background
+        br.DrawAs = 4 -- ESlateBrushDrawType::RoundedBox
+        pcall(function() br.ResourceObject = nil end)
+        br.TintColor = slateColor(fillCol)
+        br.OutlineSettings.CornerRadii = { X = radius, Y = radius, Z = radius, W = radius }
+        br.OutlineSettings.RoundingType = 0 -- FixedRadius
+        br.OutlineSettings.Width = borderWidth or 1.0
+        br.OutlineSettings.Color = slateColor(borderCol)
+        br.OutlineSettings.bUseBrushTransparency = false
+        border:SetBrush(br)
+        border:SetBrushColor(COL.WHITE)
+        border:SetPadding(makeMargin(padL, padT, padR, padB))
+    end)
+end
+
+local function wrapWithBlur(tree, child, strength, radius)
     local cls = ensureClasses()
-    local sp = makeWidget(cls.Spacer, tree)
-    pcall(function() sp:SetSize({ X = w or 8, Y = h or 8 }) end)
-    return sp
+    if not cls.BackgroundBlur or not cls.BackgroundBlur:IsValid() then
+        return child
+    end
+    local blur = makeWidget(cls.BackgroundBlur, tree)
+    if not blur or not blur:IsValid() then
+        return child
+    end
+    pcall(function()
+        blur:SetBlurStrength(strength or 8.0)
+        blur:SetApplyAlphaToBlur(true)
+        blur:SetCornerRadius({ X = radius, Y = radius, Z = radius, W = radius })
+        blur:SetHorizontalAlignment(0)
+        blur:SetVerticalAlignment(0)
+        blur:SetPadding(makeMargin(0, 0, 0, 0))
+    end)
+    local bSlot = blur:AddChild(child)
+    if bSlot and bSlot:IsValid() then
+        pcall(function()
+            bSlot:SetHorizontalAlignment(0)
+            bSlot:SetVerticalAlignment(0)
+            bSlot:SetPadding(makeMargin(0, 0, 0, 0))
+        end)
+    end
+    return blur
 end
 
 local function makeCard(tree, pad)
     local cls = ensureClasses()
     local border = makeWidget(cls.Border, tree)
-    pcall(function()
-        if texCard and texCard:IsValid() then
-            border:SetBrushFromTexture(texCard)
-            border:SetBrushColor(COL.WHITE)
-        else
-            border:SetBrushColor(COL.CARD_BG)
-        end
-        local p = pad or 10
-        border:SetPadding({ Left = p, Top = p, Right = p, Bottom = p })
-    end)
+    local p = pad or 12
+    applyRoundedBorder(border, COL.CARD_BG, COL.BORDER_CARD, 4.0, 1.0, p, p, p, p)
     return border
 end
 
-local function applyBtnTexture(btn)
-    if not texBtn or not texBtn:IsValid() then return end
+local function applyButtonVariant(entry, variantName)
+    local vName = variantName or "default"
+    if entry.lastVariant == vName then return end
+    entry.lastVariant = vName
+
+    local v = VARIANTS[vName] or VARIANTS.default
+    local btn = entry.btn
     pcall(function()
+        btn:SetBackgroundColor(COL.WHITE)
         local st = btn.WidgetStyle
-        local margin = { Left = 0.25, Top = 0.25, Right = 0.25, Bottom = 0.25 }
-        for _, key in ipairs({ "Normal", "Hovered", "Pressed" }) do
-            local br = st[key]
-            br.ResourceObject = texBtn
-            br.DrawAs = 1 -- Box 9-slice
-            br.Margin = margin
-            br.ImageSize = { X = 256, Y = 64 }
+        local hoverW = (v.borderW > 0) and math.max(v.borderW, 1.2) or 0.0
+        local states = {
+            { key = "Normal",  fill = v.fillN, border = v.borderN, bw = v.borderW },
+            { key = "Hovered", fill = v.fillH, border = v.borderH, bw = hoverW },
+            { key = "Pressed", fill = v.fillP, border = v.borderP, bw = hoverW },
+        }
+        for _, s in ipairs(states) do
+            local br = st[s.key]
+            br.DrawAs = 4 -- RoundedBox
+            pcall(function() br.ResourceObject = nil end)
+            br.TintColor = slateColor(s.fill)
+            br.OutlineSettings.CornerRadii = { X = v.radius, Y = v.radius, Z = v.radius, W = v.radius }
+            br.OutlineSettings.RoundingType = 0 -- FixedRadius
+            br.OutlineSettings.Width = s.bw
+            br.OutlineSettings.Color = slateColor(s.border)
+            br.OutlineSettings.bUseBrushTransparency = false
+        end
+        if entry.isTab then
+            st.NormalPadding  = makeMargin(0, 8, 10, 8)
+            st.PressedPadding = makeMargin(0, 9, 10, 7)
+        elseif entry.compact then
+            st.NormalPadding  = makeMargin(10, 5, 10, 5)
+            st.PressedPadding = makeMargin(10, 6, 10, 4)
+        else
+            st.NormalPadding  = makeMargin(12, 8, 12, 8)
+            st.PressedPadding = makeMargin(12, 9, 12, 7)
         end
         btn:SetStyle(st)
     end)
+
+    if entry.labelTxt and entry.labelTxt:IsValid() then
+        pcall(function() entry.labelTxt:SetColorAndOpacity(slateColor(v.text)) end)
+    end
 end
 
-local function makeButton(tree, label, fontSize, onClick, getColor, getText)
+local function makeButton(tree, label, fontSize, onClick, getVariant, getText, compact)
     local cls = ensureClasses()
     local btn = makeWidget(cls.Button, tree)
-    applyBtnTexture(btn)
-    local initCol = getColor and getColor() or COL.BTN_SLATE
-    pcall(function() btn:SetBackgroundColor(initCol) end)
 
-    local txt = makeText(tree, getText and getText() or label, fontSize or 13, COL.WHITE, false)
+    local initVar = (type(getVariant) == "function" and getVariant()) or (type(getVariant) == "string" and getVariant) or "default"
+    local initV = VARIANTS[initVar] or VARIANTS.default
+
+    local txt = makeText(tree, getText and getText() or label, fontSize or 13, initV.text, false)
     pcall(function() txt:SetJustification(1) end) -- Center
-    btn:AddChild(txt)
+    local bSlot = btn:AddChild(txt)
+    if bSlot and bSlot:IsValid() then
+        pcall(function()
+            bSlot:SetHorizontalAlignment(0) -- Fill
+            bSlot:SetVerticalAlignment(2)   -- Center
+        end)
+    end
 
     local entry = {
         btn = btn,
         labelTxt = txt,
         onClick = onClick,
-        getColor = getColor,
+        getVariant = (type(getVariant) == "function") and getVariant or nil,
         getText = getText,
+        compact = compact == true,
+        isTab = false,
+        lastVariant = nil,
         wasPressed = false,
         lastClick = 0,
     }
+    applyButtonVariant(entry, initVar)
     buttons[#buttons + 1] = entry
     return btn, txt, entry
 end
@@ -201,7 +349,7 @@ local function addVChild(vbox, child, padBottom, fillWeight)
     local slot = vbox:AddChildToVerticalBox(child)
     if slot and slot:IsValid() then
         pcall(function()
-            slot:SetPadding({ Left = 0, Top = 0, Right = 0, Bottom = padBottom or 6 })
+            slot:SetPadding(makeMargin(0, 0, 0, padBottom or 8))
             slot:SetHorizontalAlignment(0) -- Fill
             if fillWeight and fillWeight > 0 then
                 slot:SetSize({ Value = fillWeight, SizeRule = 1 }) -- Fill
@@ -213,12 +361,12 @@ local function addVChild(vbox, child, padBottom, fillWeight)
     return slot
 end
 
-local function addHChild(hbox, child, padRight, fillWeight)
+local function addHChild(hbox, child, padRight, fillWeight, vAlign)
     local slot = hbox:AddChildToHorizontalBox(child)
     if slot and slot:IsValid() then
         pcall(function()
-            slot:SetPadding({ Left = 0, Top = 0, Right = padRight or 8, Bottom = 0 })
-            slot:SetVerticalAlignment(0) -- Fill
+            slot:SetPadding(makeMargin(0, 0, padRight or 8, 0))
+            slot:SetVerticalAlignment(vAlign ~= nil and vAlign or 0) -- Fill by default
             if fillWeight and fillWeight > 0 then
                 slot:SetSize({ Value = fillWeight, SizeRule = 1 }) -- Fill
             else
@@ -239,25 +387,91 @@ local function makeCol(tree)
     return makeWidget(cls.VerticalBox, tree)
 end
 
+local function makeDividerLine(tree, parentVBox, col, thickness, padBottom)
+    local cls = ensureClasses()
+    local line = makeWidget(cls.Border, tree)
+    pcall(function() line:SetBrushColor(col or COL.BORDER_PANEL) end)
+    if cls.SizeBox and cls.SizeBox:IsValid() then
+        local sb = makeWidget(cls.SizeBox, tree)
+        pcall(function() sb:SetHeightOverride(thickness or 1.0) end)
+        sb:AddChild(line)
+        addVChild(parentVBox, sb, padBottom or 10, 0)
+    else
+        addVChild(parentVBox, line, padBottom or 10, 0)
+    end
+end
+
 local function makeSection(tree, parentVBox, title)
-    local card = makeCard(tree, 10)
+    local card = makeCard(tree, 12)
     local col = makeCol(tree)
     card:AddChild(col)
-    local hdr = makeText(tree, title, 14, COL.TEXT_ACCENT, false)
-    addVChild(col, hdr, 8, 0)
-    addVChild(parentVBox, card, 10, 0)
+    local hdr = makeText(tree, title, 14, COL.TEXT_SECTION, false)
+    addVChild(col, hdr, 6, 0)
+    makeDividerLine(tree, col, COL.BORDER_CARD, 1.0, 10)
+    addVChild(parentVBox, card, 12, 0)
     return col
 end
 
-local function makeToggleRow(tree, parentVBox, labelA, onA, colA, txtA, labelB, onB, colB, txtB)
+local function makeToggleRow(tree, parentVBox, labelA, onA, varA, txtA, labelB, onB, varB, txtB)
     local row = makeRow(tree)
-    local b1 = makeButton(tree, labelA, 13, onA, colA, txtA)
-    addHChild(row, b1, 8, 1.0)
+    local b1 = makeButton(tree, labelA, 13, onA, varA, txtA)
+    addHChild(row, b1, labelB and 8 or 0, 1.0)
     if labelB then
-        local b2 = makeButton(tree, labelB, 13, onB, colB, txtB)
+        local b2 = makeButton(tree, labelB, 13, onB, varB, txtB)
         addHChild(row, b2, 0, 1.0)
     end
-    addVChild(parentVBox, row, 6, 0)
+    addVChild(parentVBox, row, 8, 0)
+end
+
+local function selectTab(idx)
+    activeTab = idx
+    M.refreshVisuals()
+end
+
+local function makeTabButton(tree, label, idx)
+    local cls = ensureClasses()
+    local btn = makeWidget(cls.Button, tree)
+
+    local row = makeRow(tree)
+    local bSlot = btn:AddChild(row)
+    if bSlot and bSlot:IsValid() then
+        pcall(function()
+            bSlot:SetHorizontalAlignment(0) -- Fill
+            bSlot:SetVerticalAlignment(0)   -- Fill
+        end)
+    end
+
+    local bar = makeWidget(cls.Border, tree)
+    pcall(function() bar:SetBrushColor(idx == activeTab and COL.GOLD or COL.TRANSPARENT) end)
+    if cls.SizeBox and cls.SizeBox:IsValid() then
+        local barSize = makeWidget(cls.SizeBox, tree)
+        pcall(function() barSize:SetWidthOverride(3.5) end)
+        barSize:AddChild(bar)
+        addHChild(row, barSize, 10, 0, 0)
+    else
+        addHChild(row, bar, 10, 0, 0)
+    end
+
+    local txt = makeText(tree, label, 14, idx == activeTab and COL.TEXT_BRIGHT or COL.TEXT_MUTED, false)
+    pcall(function() txt:SetJustification(0) end) -- Left
+    addHChild(row, txt, 0, 1.0, 2)
+
+    local entry = {
+        btn = btn,
+        labelTxt = txt,
+        onClick = function() selectTab(idx) end,
+        getVariant = function() return (activeTab == idx) and "tabActive" or "tabInactive" end,
+        getText = nil,
+        compact = false,
+        isTab = true,
+        lastVariant = nil,
+        wasPressed = false,
+        lastClick = 0,
+    }
+    applyButtonVariant(entry, (activeTab == idx) and "tabActive" or "tabInactive")
+    buttons[#buttons + 1] = entry
+    tabEntries[idx] = { bar = bar, txt = txt }
+    return btn
 end
 
 -- Spawner filtering & pagination
@@ -304,22 +518,23 @@ function M.refreshVisuals()
             p:SetVisibility(i == activeTab and 0 or 1)
         end
     end
+    for idx, te in pairs(tabEntries) do
+        local isActive = (idx == activeTab)
+        if te.bar and te.bar:IsValid() then
+            pcall(function() te.bar:SetBrushColor(isActive and COL.GOLD or COL.TRANSPARENT) end)
+        end
+    end
     for i = 1, #buttons do
         local e = buttons[i]
         if e.btn and e.btn:IsValid() then
-            if e.getColor then
-                pcall(function() e.btn:SetBackgroundColor(e.getColor()) end)
+            if e.getVariant then
+                applyButtonVariant(e, e.getVariant())
             end
             if e.getText and e.labelTxt and e.labelTxt:IsValid() then
                 pcall(function() e.labelTxt:SetText(FText(e.getText())) end)
             end
         end
     end
-end
-
-local function selectTab(idx)
-    activeTab = idx
-    M.refreshVisuals()
 end
 
 local function buildMenuTree(widget)
@@ -336,25 +551,34 @@ local function buildMenuTree(widget)
         tree.RootWidget = rootCanvas
     end
 
-    -- Centered 900x600 Dark-Glass Container
-    local mainPanel = makeWidget(cls.Border, tree)
+    -- Subtle fullscreen dark scrim (never intercepts clicks)
+    local scrim = makeWidget(cls.Border, tree)
     pcall(function()
-        if texPanel and texPanel:IsValid() then
-            mainPanel:SetBrushFromTexture(texPanel)
-            mainPanel:SetBrushColor(COL.WHITE)
-        else
-            mainPanel:SetBrushColor(COL.PANEL_BG)
-        end
-        mainPanel:SetPadding({ Left = 16, Top = 14, Right = 16, Bottom = 14 })
+        scrim:SetBrushColor(COL.SCRIM_BG)
+        scrim:SetVisibility(3) -- HitTestInvisible
     end)
+    local scrimSlot = rootCanvas:AddChildToCanvas(scrim)
+    if scrimSlot and scrimSlot:IsValid() then
+        pcall(function()
+            scrimSlot:SetAnchors({ Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 1.0, Y = 1.0 } })
+            scrimSlot:SetOffsets(makeMargin(0, 0, 0, 0))
+            scrimSlot:SetZOrder(0)
+        end)
+    end
 
-    local panelSlot = rootCanvas:AddChildToCanvas(mainPanel)
+    -- Centered 940x640 Native Translucent Container with BackgroundBlur
+    local mainPanel = makeWidget(cls.Border, tree)
+    applyRoundedBorder(mainPanel, COL.PANEL_BG, COL.BORDER_PANEL, 6.0, 1.5, 18, 16, 18, 16)
+    local menuContainer = wrapWithBlur(tree, mainPanel, 9.0, 6.0)
+
+    local panelSlot = rootCanvas:AddChildToCanvas(menuContainer)
     if panelSlot and panelSlot:IsValid() then
         pcall(function()
             panelSlot:SetAnchors({ Minimum = { X = 0.5, Y = 0.5 }, Maximum = { X = 0.5, Y = 0.5 } })
             panelSlot:SetAlignment({ X = 0.5, Y = 0.5 })
-            panelSlot:SetSize({ X = 900, Y = 600 })
+            panelSlot:SetSize({ X = 940, Y = 640 })
             panelSlot:SetPosition({ X = 0, Y = 0 })
+            panelSlot:SetZOrder(1)
         end)
     end
 
@@ -363,24 +587,34 @@ local function buildMenuTree(widget)
 
     -- 1. Header Bar
     local hdrRow = makeRow(tree)
-    local titleTxt = makeText(tree, "RANCH DEV TOOLS  v1.3", 19, COL.TEXT_ACCENT, false)
-    addHChild(hdrRow, titleTxt, 12, 1.0)
+    local titleTxt = makeText(tree, "RANCH DEV TOOLS  v1.3", 19, COL.TEXT_BRIGHT, false)
+    addHChild(hdrRow, titleTxt, 12, 1.0, 2)
     local fixFocusBtn = makeButton(tree, "Сброс ввода", 12, function()
         if handlers.forceRestoreInput then handlers.forceRestoreInput() end
-    end, function() return COL.BTN_AMBER end)
+    end, "outline")
     addHChild(hdrRow, fixFocusBtn, 8, 0)
     local closeBtn = makeButton(tree, "Закрыть (F1)", 13, function()
         if handlers.onToggleMenu then handlers.onToggleMenu() end
-    end, function() return COL.BTN_RED end)
+    end, "danger")
     addHChild(hdrRow, closeBtn, 0, 0)
     addVChild(rootVBox, hdrRow, 10, 0)
 
-    -- 2. Body: Sidebar (left) + Content (right)
+    -- Signature Esc-menu #394351 horizontal divider line
+    makeDividerLine(tree, rootVBox, COL.BORDER_PANEL, 1.5, 12)
+
+    -- 2. Body: Settings-Style Sidebar (left) + Content (right)
     local bodyRow = makeRow(tree)
     local sideCard = makeCard(tree, 8)
     local sideCol = makeCol(tree)
     sideCard:AddChild(sideCol)
-    addHChild(bodyRow, sideCard, 12, 0)
+    if cls.SizeBox and cls.SizeBox:IsValid() then
+        local sideSize = makeWidget(cls.SizeBox, tree)
+        pcall(function() sideSize:SetWidthOverride(190.0) end)
+        sideSize:AddChild(sideCard)
+        addHChild(bodyRow, sideSize, 12, 0)
+    else
+        addHChild(bodyRow, sideCard, 12, 0)
+    end
 
     local tabNames = {
         "1. Стройка",
@@ -390,18 +624,13 @@ local function buildMenuTree(widget)
         "5. Игрок",
         "6. Инспектор",
     }
-    tabButtons = {}
+    tabEntries = {}
     for idx, tName in ipairs(tabNames) do
-        local tb = makeButton(tree, tName, 14, function()
-            selectTab(idx)
-        end, function()
-            return (activeTab == idx) and COL.BTN_BLUE or COL.BTN_SLATE
-        end)
-        addVChild(sideCol, tb, 6, 0)
-        tabButtons[idx] = tb
+        local tb = makeTabButton(tree, tName, idx)
+        addVChild(sideCol, tb, (idx < #tabNames) and 4 or 0, 0)
     end
 
-    local contentCard = makeCard(tree, 12)
+    local contentCard = makeCard(tree, 14)
     local contentStack = makeCol(tree)
     contentCard:AddChild(contentStack)
     addHChild(bodyRow, contentCard, 0, 1.0)
@@ -423,22 +652,22 @@ local function buildMenuTree(widget)
         makeToggleRow(tree, s1,
             "Бесплатная стройка",
             function() handlers.toggleFreeBuild() end,
-            function() return handlers.getState().freeBuild and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().freeBuild and "active" or "default" end,
             function() return "Бесплатная стройка: " .. (handlers.getState().freeBuild and "ВКЛ" or "ВЫКЛ") end,
             "Авто-достройка чертежей",
             function() handlers.toggleAutoBuild() end,
-            function() return handlers.getState().autoBuild and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().autoBuild and "active" or "default" end,
             function() return "Авто-достройка: " .. (handlers.getState().autoBuild and "ВКЛ" or "ВЫКЛ") end
         )
         local s2 = makeSection(tree, p, "Быстрые действия с чертежами")
         makeToggleRow(tree, s2,
             "Достроить под прицелом (F3)",
             function() handlers.instantBuildCrosshair() end,
-            function() return COL.BTN_BLUE end,
+            "outline",
             nil,
             "Достроить все вокруг (50 м)",
             function() handlers.instantBuildAll() end,
-            function() return COL.BTN_AMBER end,
+            "outline",
             nil
         )
         local note = makeText(tree, "Подсказка: Бесплатная стройка отключает трату досок/ресурсов в режиме строительства.\nАвто-достройка завершает новые чертежи (сараи, теплицы и т.п.) сразу при установке.", 12, COL.TEXT_MUTED, true)
@@ -452,45 +681,45 @@ local function buildMenuTree(widget)
         makeToggleRow(tree, s1,
             "Режим ластика",
             function() handlers.toggleEraser() end,
-            function() return handlers.getState().eraserMode and COL.BTN_RED or COL.BTN_SLATE end,
+            function() return handlers.getState().eraserMode and "danger" or "default" end,
             function() return "Режим ластика (F2): " .. (handlers.getState().eraserMode and "АКТИВЕН" or "ВЫКЛ") end
         )
         local s2 = makeSection(tree, p, "Разрешённые категории для удаления")
         makeToggleRow(tree, s2,
             "Постройки",
             function() handlers.toggleEraseFilter("buildings") end,
-            function() return handlers.getState().eraseBuildings and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().eraseBuildings and "active" or "default" end,
             function() return "Постройки: " .. (handlers.getState().eraseBuildings and "ДА" or "НЕТ") end,
             "Предметы / Брёвна",
             function() handlers.toggleEraseFilter("items") end,
-            function() return handlers.getState().eraseItems and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().eraseItems and "active" or "default" end,
             function() return "Предметы / Брёвна: " .. (handlers.getState().eraseItems and "ДА" or "НЕТ") end
         )
         makeToggleRow(tree, s2,
             "Транспорт",
             function() handlers.toggleEraseFilter("vehicles") end,
-            function() return handlers.getState().eraseVehicles and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().eraseVehicles and "active" or "default" end,
             function() return "Транспорт: " .. (handlers.getState().eraseVehicles and "ДА" or "НЕТ") end,
             "Животные",
             function() handlers.toggleEraseFilter("animals") end,
-            function() return handlers.getState().eraseAnimals and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().eraseAnimals and "active" or "default" end,
             function() return "Животные: " .. (handlers.getState().eraseAnimals and "ДА" or "НЕТ") end
         )
         local s3 = makeSection(tree, p, "Действия")
         makeToggleRow(tree, s3,
             "Удалить под прицелом (F2)",
             function() handlers.eraseTarget(true) end,
-            function() return COL.BTN_RED end,
+            "danger",
             nil,
             "Очистить брёвна/мусор (15 м)",
             function() handlers.cleanupLooseItems() end,
-            function() return COL.BTN_AMBER end,
+            "outline",
             nil
         )
         makeToggleRow(tree, s3,
             "Откатить удаление (Ctrl+Z) [0]",
             function() handlers.undoErase() end,
-            function() return (handlers.getUndoCount() > 0) and COL.BTN_BLUE or COL.BTN_SLATE end,
+            function() return (handlers.getUndoCount() > 0) and "outline" or "default" end,
             function() return string.format("Откатить удаление (Ctrl+Z) [%d]", handlers.getUndoCount()) end,
             nil, nil, nil, nil
         )
@@ -498,7 +727,7 @@ local function buildMenuTree(widget)
         addVChild(p, note, 4, 0)
     end
 
-    -- TAB 3: Spawner
+    -- TAB 3: Spawner (Glossary-style alternating list)
     do
         local p = createTabPanel(3)
         local topRow = makeRow(tree)
@@ -508,51 +737,53 @@ local function buildMenuTree(widget)
         end)
         addHChild(topRow, spawnerSearchBox, 8, 1.0)
 
-        for _, q in ipairs({ 1, 5, 10 }) do
+        local qtys = { 1, 5, 10 }
+        for idx, q in ipairs(qtys) do
             local qb = makeButton(tree, "x" .. q, 13, function()
                 spawnerQty = q
                 M.refreshVisuals()
             end, function()
-                return (spawnerQty == q) and COL.BTN_GREEN or COL.BTN_SLATE
-            end)
-            addHChild(topRow, qb, 4, 0)
+                return (spawnerQty == q) and "active" or "default"
+            end, nil, true)
+            addHChild(topRow, qb, (idx < #qtys) and 6 or 0, 0)
         end
-        addVChild(p, topRow, 6, 0)
+        addVChild(p, topRow, 8, 0)
 
         -- Category filter row
         local catRow = makeRow(tree)
         local cats = {
-            { id = "All", label = "Все" },
-            { id = "Hardware", label = "Магазин" },
-            { id = "Animals", label = "Животные" },
+            { id = "All",       label = "Все" },
+            { id = "Hardware",  label = "Магазин" },
+            { id = "Animals",   label = "Животные" },
             { id = "Materials", label = "Материалы" },
-            { id = "Vehicles", label = "Авто" },
+            { id = "Vehicles",  label = "Авто" },
         }
-        for _, cInfo in ipairs(cats) do
+        for idx, cInfo in ipairs(cats) do
             local cb = makeButton(tree, cInfo.label, 12, function()
                 spawnerCategory = cInfo.id
                 spawnerPage = 1
                 rebuildFilteredCatalog()
                 M.refreshVisuals()
             end, function()
-                return (spawnerCategory == cInfo.id) and COL.BTN_BLUE or COL.BTN_SLATE
-            end)
-            addHChild(catRow, cb, 6, 1.0)
+                return (spawnerCategory == cInfo.id) and "active" or "default"
+            end, nil, true)
+            addHChild(catRow, cb, (idx < #cats) and 8 or 0, 1.0)
         end
         addVChild(p, catRow, 8, 0)
 
-        -- 10 reusable item rows
+        -- 10 reusable Glossary-style alternating item rows
         spawnerRowButtons = {}
         for r = 1, 10 do
             local rowIdx = r
+            local rowVar = (r % 2 == 1) and "listOdd" or "listEven"
             local rb, rtxt = makeButton(tree, "...", 12, function()
                 local item = spawnerRowEntries[rowIdx]
                 if item then
                     handlers.spawnItem(item, spawnerQty)
                 end
-            end, function() return COL.BTN_SLATE end)
+            end, rowVar, nil, true)
             pcall(function() rtxt:SetJustification(0) end) -- Left
-            addVChild(p, rb, 3, 0)
+            addVChild(p, rb, (r < 10) and 4 or 8, 0)
             spawnerRowButtons[r] = { btn = rb, txt = rtxt }
         end
 
@@ -563,12 +794,12 @@ local function buildMenuTree(widget)
                 spawnerPage = spawnerPage - 1
                 rebuildFilteredCatalog()
             end
-        end, function() return COL.BTN_SLATE end)
+        end, "outline", nil, true)
         addHChild(navRow, prevB, 8, 0)
 
         spawnerPageTxt = makeText(tree, "Стр. 1 / 1", 13, COL.TEXT_MUTED, false)
         pcall(function() spawnerPageTxt:SetJustification(1) end)
-        addHChild(navRow, spawnerPageTxt, 8, 1.0)
+        addHChild(navRow, spawnerPageTxt, 8, 1.0, 2)
 
         local nextB = makeButton(tree, "Вперёд >", 12, function()
             local total = math.max(1, math.ceil(#filteredCatalog / 10))
@@ -576,7 +807,7 @@ local function buildMenuTree(widget)
                 spawnerPage = spawnerPage + 1
                 rebuildFilteredCatalog()
             end
-        end, function() return COL.BTN_SLATE end)
+        end, "outline", nil, true)
         addHChild(navRow, nextB, 0, 0)
         addVChild(p, navRow, 0, 0)
 
@@ -588,13 +819,14 @@ local function buildMenuTree(widget)
         local p = createTabPanel(4)
         local s1 = makeSection(tree, p, "Экономика")
         local r1 = makeRow(tree)
-        for _, amt in ipairs({ 1000, 50000, 500000 }) do
+        local amounts = { 1000, 50000, 500000 }
+        for idx, amt in ipairs(amounts) do
             local b = makeButton(tree, "+$" .. amt, 13, function()
                 handlers.addMoney(amt)
-            end, function() return COL.BTN_GREEN end)
-            addHChild(r1, b, 6, 1.0)
+            end, "outline")
+            addHChild(r1, b, (idx < #amounts) and 8 or 0, 1.0)
         end
-        addVChild(s1, r1, 2, 0)
+        addVChild(s1, r1, 0, 0)
 
         local s2 = makeSection(tree, p, "Время суток и дни")
         local r2 = makeRow(tree)
@@ -607,43 +839,44 @@ local function buildMenuTree(widget)
         for _, t in ipairs(times) do
             local b = makeButton(tree, t.lbl, 12, function()
                 handlers.setTimeOfDay(t.val)
-            end, function() return COL.BTN_SLATE end)
+            end, "default")
             addHChild(r2, b, 6, 1.0)
         end
         local skipB = makeButton(tree, "+1 День", 12, function()
             handlers.skipDay()
-        end, function() return COL.BTN_AMBER end)
+        end, "outline")
         addHChild(r2, skipB, 0, 1.0)
-        addVChild(s2, r2, 2, 0)
+        addVChild(s2, r2, 0, 0)
 
         local s3 = makeSection(tree, p, "Скорость времени (Time Dilation)")
         local r3 = makeRow(tree)
-        for _, ts in ipairs({ 0.2, 1.0, 2.0, 5.0, 10.0 }) do
+        local timeScales = { 0.2, 1.0, 2.0, 5.0, 10.0 }
+        for idx, ts in ipairs(timeScales) do
             local b = makeButton(tree, ts .. "x", 13, function()
                 handlers.setTimeScale(ts)
             end, function()
-                return (math.abs(handlers.getState().timeScale - ts) < 0.05) and COL.BTN_BLUE or COL.BTN_SLATE
+                return (math.abs(handlers.getState().timeScale - ts) < 0.05) and "active" or "default"
             end)
-            addHChild(r3, b, 6, 1.0)
+            addHChild(r3, b, (idx < #timeScales) and 8 or 0, 1.0)
         end
-        addVChild(s3, r3, 2, 0)
+        addVChild(s3, r3, 0, 0)
 
         local s4 = makeSection(tree, p, "Погода")
         local r4 = makeRow(tree)
         local weathers = {
-            { lbl = "Ясно",   preset = "Clear_Skies" },
+            { lbl = "Ясно",    preset = "Clear_Skies" },
             { lbl = "Облачно", preset = "Cloudy" },
-            { lbl = "Дождь",  preset = "Rain" },
-            { lbl = "Гроза",  preset = "Rain_Thunderstorm" },
-            { lbl = "Снег",   preset = "Snow" },
+            { lbl = "Дождь",   preset = "Rain" },
+            { lbl = "Гроза",   preset = "Rain_Thunderstorm" },
+            { lbl = "Снег",    preset = "Snow" },
         }
-        for _, w in ipairs(weathers) do
+        for idx, w in ipairs(weathers) do
             local b = makeButton(tree, w.lbl, 12, function()
                 handlers.setWeather(w.preset, w.lbl)
-            end, function() return COL.BTN_SLATE end)
-            addHChild(r4, b, 6, 1.0)
+            end, "default")
+            addHChild(r4, b, (idx < #weathers) and 6 or 0, 1.0)
         end
-        addVChild(s4, r4, 2, 0)
+        addVChild(s4, r4, 0, 0)
     end
 
     -- TAB 5: Player & Teleports
@@ -653,21 +886,21 @@ local function buildMenuTree(widget)
         makeToggleRow(tree, s1,
             "Полёт / NoClip (F4)",
             function() handlers.toggleFly() end,
-            function() return handlers.getState().flyMode and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().flyMode and "active" or "default" end,
             function() return "Полёт (F4 | Space↑ Ctrl↓): " .. (handlers.getState().flyMode and "ВКЛ" or "ВЫКЛ") end,
             "Бессмертие (GodMode)",
             function() handlers.toggleGod() end,
-            function() return handlers.getState().godMode and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().godMode and "active" or "default" end,
             function() return "Бессмертие: " .. (handlers.getState().godMode and "ВКЛ" or "ВЫКЛ") end
         )
         makeToggleRow(tree, s1,
             "Беск. патроны",
             function() handlers.toggleInfAmmo() end,
-            function() return handlers.getState().infAmmo and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().infAmmo and "active" or "default" end,
             function() return "Беск. патроны: " .. (handlers.getState().infAmmo and "ВКЛ" or "ВЫКЛ") end,
             "Заправить ближ. авто",
             function() handlers.refuelNearestVehicle() end,
-            function() return COL.BTN_AMBER end,
+            "outline",
             nil
         )
 
@@ -676,15 +909,15 @@ local function buildMenuTree(widget)
             local b = makeButton(tree, "Скорость " .. sp .. "x", 12, function()
                 handlers.setSpeedMult(sp)
             end, function()
-                return (math.abs(handlers.getState().speedMult - sp) < 0.05) and COL.BTN_BLUE or COL.BTN_SLATE
+                return (math.abs(handlers.getState().speedMult - sp) < 0.05) and "active" or "default"
             end)
-            addHChild(spdRow, b, 6, 1.0)
+            addHChild(spdRow, b, 8, 1.0)
         end
         local tpAim = makeButton(tree, "ТП к прицелу", 12, function()
             handlers.teleportToCrosshair()
-        end, function() return COL.BTN_BLUE end)
+        end, "outline")
         addHChild(spdRow, tpAim, 0, 1.0)
-        addVChild(s1, spdRow, 2, 0)
+        addVChild(s1, spdRow, 0, 0)
 
         local s2 = makeSection(tree, p, "Быстрые телепорты (локации)")
         local wpRow = makeRow(tree)
@@ -695,26 +928,26 @@ local function buildMenuTree(widget)
             { id = "carshop",  lbl = "Автосалон" },
             { id = "gas",      lbl = "Заправка" },
         }
-        for _, pl in ipairs(places) do
+        for idx, pl in ipairs(places) do
             local b = makeButton(tree, pl.lbl, 11, function()
                 handlers.teleportLandmark(pl.id, pl.lbl)
-            end, function() return COL.BTN_SLATE end)
-            addHChild(wpRow, b, 5, 1.0)
+            end, "default", nil, true)
+            addHChild(wpRow, b, (idx < #places) and 6 or 0, 1.0)
         end
-        addVChild(s2, wpRow, 6, 0)
+        addVChild(s2, wpRow, 8, 0)
 
         local custRow = makeRow(tree)
         for _, slotId in ipairs({ 1, 2 }) do
             local sb = makeButton(tree, "Сохр. Точку " .. slotId, 11, function()
                 handlers.saveCustomWaypoint(slotId)
-            end, function() return COL.BTN_AMBER end)
-            addHChild(custRow, sb, 5, 1.0)
+            end, "outline")
+            addHChild(custRow, sb, 8, 1.0)
             local tb = makeButton(tree, "ТП Точка " .. slotId, 11, function()
                 handlers.loadCustomWaypoint(slotId)
-            end, function() return COL.BTN_BLUE end)
-            addHChild(custRow, tb, 6, 1.0)
+            end, "default")
+            addHChild(custRow, tb, (slotId < 2) and 8 or 0, 1.0)
         end
-        addVChild(s2, custRow, 2, 0)
+        addVChild(s2, custRow, 0, 0)
     end
 
     -- TAB 6: Inspector & Hotkeys
@@ -724,15 +957,15 @@ local function buildMenuTree(widget)
         makeToggleRow(tree, s1,
             "HUD-инспектор",
             function() handlers.toggleHudInspector() end,
-            function() return handlers.getState().hudInspector and COL.BTN_GREEN or COL.BTN_SLATE end,
+            function() return handlers.getState().hudInspector and "active" or "default" end,
             function() return "HUD-инспектор: " .. (handlers.getState().hudInspector and "ВКЛ" or "ВЫКЛ") end,
             "Инспектировать сейчас (F5)",
             function() handlers.inspectTarget(true) end,
-            function() return COL.BTN_BLUE end,
+            "outline",
             nil
         )
         inspectorTxt = makeText(tree, "Наведи прицел на любой объект в мире и нажми F5 (или включи HUD-инспектор).", 12, COL.TEXT_MAIN, true)
-        addVChild(s1, inspectorTxt, 6, 0)
+        addVChild(s1, inspectorTxt, 4, 0)
 
         local s2 = makeSection(tree, p, "Горячие клавиши")
         local keysTxt = makeText(tree,
@@ -748,7 +981,7 @@ local function buildMenuTree(widget)
     end
 
     -- 3. Bottom Toast Bar
-    toastTxt = makeText(tree, "Готово. Все читы по умолчанию выключены (F1 — скрыть меню).", 12, COL.TEXT_GREEN, false)
+    toastTxt = makeText(tree, "Готово. Все читы по умолчанию выключены (F1 — скрыть меню).", 12, COL.GOLD, false)
     addVChild(rootVBox, toastTxt, 0, 0)
 
     return true
@@ -769,17 +1002,10 @@ local function buildHudTree(widget)
     end
 
     local pill = makeWidget(cls.Border, tree)
-    pcall(function()
-        if texHud and texHud:IsValid() then
-            pill:SetBrushFromTexture(texHud)
-            pill:SetBrushColor(COL.WHITE)
-        else
-            pill:SetBrushColor(COL.HUD_BG)
-        end
-        pill:SetPadding({ Left = 14, Top = 7, Right = 14, Bottom = 7 })
-    end)
+    applyRoundedBorder(pill, COL.HUD_BG, COL.BORDER_PANEL, 6.0, 1.2, 16, 8, 16, 8)
+    local hudContainer = wrapWithBlur(tree, pill, 6.0, 6.0)
 
-    local slot = rootCanvas:AddChildToCanvas(pill)
+    local slot = rootCanvas:AddChildToCanvas(hudContainer)
     if slot and slot:IsValid() then
         pcall(function()
             slot:SetAnchors({ Minimum = { X = 0.5, Y = 0.0 }, Maximum = { X = 0.5, Y = 0.0 } })
@@ -791,9 +1017,9 @@ local function buildHudTree(widget)
 
     local col = makeCol(tree)
     pill:AddChild(col)
-    hudLine1Txt = makeText(tree, "", 13, COL.TEXT_ACCENT, false)
+    hudLine1Txt = makeText(tree, "", 13, COL.GOLD, false)
     pcall(function() hudLine1Txt:SetJustification(1) end)
-    addVChild(col, hudLine1Txt, 2, 0)
+    addVChild(col, hudLine1Txt, 3, 0)
 
     hudLine2Txt = makeText(tree, "", 12, COL.TEXT_MAIN, false)
     pcall(function() hudLine2Txt:SetJustification(1) end)
@@ -820,7 +1046,7 @@ function M.destroy()
     ownedPcAddr = nil
     menuOpen = false
     buttons = {}
-    tabButtons = {}
+    tabEntries = {}
     tabPanels = {}
     toastTxt = nil
     hudLine1Txt = nil
@@ -843,11 +1069,6 @@ function M.ensureWidgets(pc, world)
     M.destroy()
     local cls = ensureClasses()
     if not cls.WBL or not cls.WBL:IsValid() or not cls.CanvasPanel then return false end
-
-    texPanel = loadAssetBlocking(TEX_PANEL_PATH)
-    texCard  = loadAssetBlocking(TEX_CARD_PATH)
-    texBtn   = loadAssetBlocking(TEX_BTN_PATH)
-    texHud   = loadAssetBlocking(TEX_HUD_PATH)
 
     local menuCls = loadClassBlocking(MENU_CLASS_PATH) or cls.UserWidget
     local hudCls  = loadClassBlocking(HUD_CLASS_PATH) or cls.UserWidget

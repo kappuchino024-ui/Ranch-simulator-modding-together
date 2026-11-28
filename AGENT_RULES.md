@@ -19,6 +19,7 @@
    - точки монтирования IoStore (всегда используй уникальную `/Game/Mods/<ModName>/`).
 2. **Не перезаписывай ванильные DataTable (`DT_HardwareStore`, `DT_ShopWithAnimals` и т.д.) через `.pak`**, если это можно сделать через **UE4SS Lua в рантайме**! Перезапись одного и того же `.uasset` двумя паками сломает один из модов.
 3. **После добавления или изменения мода обязательно обнови `REGISTRY.md`** перед коммитом.
+4. **Единый внутриигровой стиль UI:** Для всех модов с интерфейсом (UMG/HUD) соблюдай единую нативную дизайн-систему Ranch Simulator из `shared/ranch_ui_style.md` (Linear RGB, кремово-золотой акцент `#D9D099`, тёмные полупрозрачные панели с `UBackgroundBlur`, кнопки с тонкими контурами без «светофорных» заливок).
 
 ## 3. Git и безопасность
 - **КРИТИЧЕСКОЕ ПРАВИЛО:** Всегда создавай и редактируй моды **ТОЛЬКО внутри папки репозитория `mods/<ModName>/`**, а в папку игры выкатывай через `scripts/sync_mods.ps1`! Никогда не правь файлы напрямую только в `Steam\...\ue4ss\Mods\`, иначе авто-лаунчер не увидит изменения и перезапишет их при запуске игры.
@@ -36,11 +37,11 @@
 1. Один раз в корне клонированного репозитория выполнить интерактивно `git lfs install --local` и `git pull` (чтобы Git Credential Manager сохранил токен GitHub в Windows — внутри `steam_launcher.ps1` используется `GIT_TERMINAL_PROMPT=0` и авто-всплывающих окон авторизации не будет).
 2. В **Steam → ПКМ по Ranch Simulator → Свойства → Общие → Параметры запуска** вставить (подставив **свой** локальный путь к репо):
    ```text
-   "C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -STA -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "<ПУТЬ_К_РЕПО>\scripts\steam_launcher.ps1" -- %command%
+   "C:\Windows\System32\wscript.exe" //Nologo "<ПУТЬ_К_РЕПО>\scripts\steam_launcher.vbs" -- %command%
    ```
    - **Важные нюансы:**
-     - Нужен именно **полный путь** `"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"` (просто `powershell.exe` в Steam на Windows вызывает ошибку *«Не найден исполняемый файл игры»*).
-     - Обязателен флаг `-STA` (для WPF-окна лаунчера).
+     - Запуск через `wscript.exe` + `scripts/steam_launcher.vbs` полностью скрывает чёрную консоль Windows 11 (включая Windows Terminal), передаёт `-- %command%` в `scripts/steam_launcher.ps1` и ждёт завершения игры для работы оверлея Steam и Steam Cloud.
+     - Напрямую `powershell.exe` запускать не нужно, чтобы не висело окно терминала во время всей игры.
      - Работает и при нажатии **«Играть» в Steam**, и через **стандартный ярлык Steam на рабочем столе** (`steam://rungameid/...`), но **не** при прямом запуске `Ranch_Simulator.exe`.
 
 ### Как работает синхронизатор (`steam_launcher.ps1`)
