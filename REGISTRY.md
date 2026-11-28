@@ -14,7 +14,7 @@
 | `WildlifeMod` | Valik | 1.4 | Lua | — | Збалансовані природні зустрічі диких тварин по всій карті (кооп-сумісно) + розбирання збитих авто тварин |
 | `UkrainianRadio` | Valik | 1.0 | Lua | — | Живі українські FM-станції (Radio Browser API + WMPlayer) у всіх авто без втрати сигналу |
 | `WildGeese` | Valik | 1.5 | Lua + Pak | `/Game/Mods/WildGeese/` | 3D-зграї диких гусей у небі (60 FPS, реалістичне падіння, розбирання в `BP_ChickenMeat`) |
-| `RanchDevTools` | kappuchino024 | 1.2 | Lua + Pak | `/Game/Mods/RanchDevTools/` | Нативний UMG Dev/Test-тулкит: безкоштовне і миттєве будівництво, ластик (F2), спавнер (125+ позицій), час/погода/гроші, політ (F4 Space/Ctrl), телепорти та інспектор (F5) |
+| `RanchDevTools` | kappuchino024 | 1.3 | Lua + Pak | `/Game/Mods/RanchDevTools/` | Нативний UMG Dev/Test-тулкит: безкоштовне і миттєве будівництво, ластик (F2) з відкатом (Ctrl+Z), спавнер (125+ позицій), час/погода/гроші, політ (F4 Space/Ctrl), телепорти та інспектор (F5) |
 
 ## Занятые горячие клавиши (Keybinds)
 
@@ -24,6 +24,7 @@
 | `Ctrl + R` | UE4SS (система) | Hot-reload Lua-модов |
 | `F1` | `RanchDevTools` | Відкрити / закрити нативне UMG-меню DevTools |
 | `F2` | `RanchDevTools` | Знищити об'єкт під прицілом (працює тільки при вкл. Ластику) |
+| `Ctrl + Z` | `RanchDevTools` | Відкотити останнє видалення Ластика (до 25 об'єктів) |
 | `F3` | `RanchDevTools` | Миттєво добудувати креслення під прицелом |
 | `F4` | `RanchDevTools` | Увімкнути / вимкнути Політ (NoClip) |
 | `F5` | `RanchDevTools` | Інспектувати об'єкт під прицелом + запис у `inspector_log.txt` |

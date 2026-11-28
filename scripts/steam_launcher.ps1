@@ -427,7 +427,55 @@ if ($gameCmd.Count -gt 0) {
         Start-Sleep -Milliseconds 1500
         $shipping = Get-Process -Name "Ranch_Simulator-Win64-Shipping" -ErrorAction SilentlyContinue
         if ($shipping) {
-            $shipping | Wait-Process -ErrorAction SilentlyContinue
+            $saveDir = Join-Path $env:LOCALAPPDATA "Ranch_Simulator\Saved\SaveGames"
+            $windowSeen = $false
+            $windowGoneSince = $null
+            $cpuSampleAt = Get-Date
+            $cpuLast = ($shipping | Measure-Object -Property CPU -Sum).Sum
+            while ($true) {
+                $procs = @(Get-Process -Name "Ranch_Simulator-Win64-Shipping" -ErrorAction SilentlyContinue)
+                if ($procs.Count -eq 0) { break }
+                $now = Get-Date
+                $hasWindow = $false
+                foreach ($proc in $procs) {
+                    if ($proc.MainWindowHandle -ne [IntPtr]::Zero) {
+                        $hasWindow = $true
+                        break
+                    }
+                }
+                if ($hasWindow) {
+                    $windowSeen = $true
+                    $windowGoneSince = $null
+                } elseif ($windowSeen) {
+                    if ($null -eq $windowGoneSince) {
+                        $windowGoneSince = $now
+                    }
+                    $goneSec = ($now - $windowGoneSince).TotalSeconds
+                    if ($goneSec -ge 4.5) {
+                        $cpuElapsed = ($now - $cpuSampleAt).TotalSeconds
+                        $cpuNow = ($procs | Measure-Object -Property CPU -Sum).Sum
+                        if ($cpuElapsed -ge 2.5) {
+                            $cpuDelta = [Math]::Abs($cpuNow - $cpuLast)
+                            $recentSave = $false
+                            if (Test-Path $saveDir) {
+                                $cutoff = $now.AddSeconds(-3.0)
+                                $recentFiles = @(Get-ChildItem -Path $saveDir -Filter "*.sav" -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $cutoff })
+                                if ($recentFiles.Count -gt 0) { $recentSave = $true }
+                            }
+                            if (-not $recentSave -and $cpuDelta -lt 0.15) {
+                                Write-LauncherLog ("Detected zombie EOS shutdown hang (window gone {0:N1}s, CPU delta {1:N3}s over {2:N1}s, no recent .sav writes); stopping process(es)." -f $goneSec, $cpuDelta, $cpuElapsed)
+                                foreach ($proc in $procs) {
+                                    Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+                                }
+                                break
+                            }
+                            $cpuSampleAt = $now
+                            $cpuLast = $cpuNow
+                        }
+                    }
+                }
+                Start-Sleep -Milliseconds 500
+            }
         }
     }
 } else {

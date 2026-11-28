@@ -363,7 +363,7 @@ local function buildMenuTree(widget)
 
     -- 1. Header Bar
     local hdrRow = makeRow(tree)
-    local titleTxt = makeText(tree, "RANCH DEV TOOLS  v1.2", 19, COL.TEXT_ACCENT, false)
+    local titleTxt = makeText(tree, "RANCH DEV TOOLS  v1.3", 19, COL.TEXT_ACCENT, false)
     addHChild(hdrRow, titleTxt, 12, 1.0)
     local fixFocusBtn = makeButton(tree, "Сброс ввода", 12, function()
         if handlers.forceRestoreInput then handlers.forceRestoreInput() end
@@ -486,6 +486,13 @@ local function buildMenuTree(widget)
             function() handlers.cleanupLooseItems() end,
             function() return COL.BTN_AMBER end,
             nil
+        )
+        makeToggleRow(tree, s3,
+            "Откатить удаление (Ctrl+Z) [0]",
+            function() handlers.undoErase() end,
+            function() return (handlers.getUndoCount() > 0) and COL.BTN_BLUE or COL.BTN_SLATE end,
+            function() return string.format("Откатить удаление (Ctrl+Z) [%d]", handlers.getUndoCount()) end,
+            nil, nil, nil, nil
         )
         local note = makeText(tree, "Защита мира включена всегда: землю, дороги, магазины, небо и игроков удалить нельзя.", 12, COL.TEXT_MUTED, true)
         addVChild(p, note, 4, 0)
@@ -731,6 +738,7 @@ local function buildMenuTree(widget)
         local keysTxt = makeText(tree,
             "F1 (или Esc) — Открыть / закрыть это меню\n" ..
             "F2 — Уничтожить объект под прицелом (только при активном Ластике)\n" ..
+            "Ctrl + Z — Откатить последнее удаление Ластика (до 25 объектов)\n" ..
             "F3 — Мгновенно достроить чертёж под прицелом\n" ..
             "F4 — Вкл / выкл Полёт (Space вверх, Left Ctrl вниз, Shift ускорение ×2)\n" ..
             "F5 — Инспектировать объект + записать в inspector_log.txt",

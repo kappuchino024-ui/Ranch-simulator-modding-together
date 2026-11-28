@@ -1,4 +1,4 @@
--- RanchDevTools v1.2 for Ranch Simulator (UE 5.7.4 / UE4SS v4.0+)
+-- RanchDevTools v1.3 for Ranch Simulator (UE 5.7.4 / UE4SS v4.0+)
 -- Native UMG + UE4SS Lua modding/testing toolkit.
 -- All cheat toggles default to OFF on startup.
 
@@ -43,10 +43,16 @@ local pending = {
     escClose     = false,
     restoreInput = false,
     erase        = false,
+    undo         = false,
     buildAim     = false,
     toggleFly    = false,
     inspect      = false,
 }
+
+local UNDO_MAX = 25
+local undoStack = {}
+local hudFlashText = ""
+local hudFlashUntil = 0.0
 
 local lastKeyAt = {}
 local tickInFlight = false
@@ -162,6 +168,11 @@ end
 local function notify(msg)
     ui.setToast(msg)
     log(msg)
+end
+
+local function setHudFlash(text, durationSec)
+    hudFlashText = text or ""
+    hudFlashUntil = os.clock() + (durationSec or 3.0)
 end
 
 -- ============================================================================
@@ -476,6 +487,65 @@ local function classifyAndCheckErase(actor)
     return false, "предметы выкл."
 end
 
+local function extractClassPath(actor)
+    if not actor or not actor:IsValid() then return nil, nil end
+    local ok, cls = pcall(function() return actor:GetClass() end)
+    if not ok or not cls or not cls:IsValid() then return nil, nil end
+    local full = ""
+    pcall(function() full = cls:GetFullName() or "" end)
+    local path = string.match(full, "^%S+%s+(.+)$")
+    return (path or full), cls
+end
+
+local function captureActorSnapshot(actor, categoryLabel)
+    if not actor or not actor:IsValid() then return nil end
+    local classPath, cls = extractClassPath(actor)
+    if not classPath and not cls then return nil end
+    local cname = shortClassName(actor)
+
+    local loc = { X = 0, Y = 0, Z = 0 }
+    local rot = { Pitch = 0, Yaw = 0, Roll = 0 }
+    local scale = { X = 1, Y = 1, Z = 1 }
+    pcall(function()
+        local l = actor:K2_GetActorLocation()
+        if l then loc = { X = l.X, Y = l.Y, Z = l.Z } end
+    end)
+    pcall(function()
+        local r = actor:K2_GetActorRotation()
+        if r then rot = { Pitch = r.Pitch, Yaw = r.Yaw, Roll = r.Roll } end
+    end)
+    pcall(function()
+        local s = actor:GetActorScale3D()
+        if s then scale = { X = s.X, Y = s.Y, Z = s.Z } end
+    end)
+
+    local fuel = nil
+    pcall(function()
+        if actor.Fuel ~= nil and type(actor.Fuel) == "number" then
+            fuel = actor.Fuel
+        end
+    end)
+
+    return {
+        className = cname,
+        classPath = classPath,
+        cls = cls,
+        category = categoryLabel or "объект",
+        loc = loc,
+        rot = rot,
+        scale = scale,
+        fuel = fuel,
+    }
+end
+
+local function pushUndoSnapshot(snap)
+    if not snap then return end
+    undoStack[#undoStack + 1] = snap
+    while #undoStack > UNDO_MAX do
+        table.remove(undoStack, 1)
+    end
+end
+
 local function destroyActorSafe(pawn, actor)
     local clsLower = string.lower(shortClassName(actor))
     if (string.find(clsLower, "buildpart", 1, true) or string.find(clsLower, "prebuild", 1, true)) and isMainCharacter(pawn) then
@@ -509,10 +579,53 @@ local function eraseTarget(bypassToggle)
         notify(string.format("Удаление запрещено (%s): %s", reason, cname))
         return
     end
+    local snap = captureActorSnapshot(hit.actor, reason)
     if destroyActorSafe(pawn, hit.actor) then
-        notify(string.format("Удалено (%s): %s", reason, cname))
+        if snap then pushUndoSnapshot(snap) end
+        local msg = string.format("Удалено (%s): %s  [Ctrl+Z откат: %d]", reason, cname, #undoStack)
+        notify(msg)
+        setHudFlash(msg, 3.0)
     else
         notify("Не удалось удалить: " .. cname)
+    end
+end
+
+local function undoLastErase()
+    if #undoStack == 0 then
+        local msg = "Откат невозможен: история удалений пуста."
+        notify(msg)
+        setHudFlash(msg, 2.5)
+        return
+    end
+    local _, _, world = getPlayerContext()
+    if not world then
+        notify("Игровой мир не найден.")
+        return
+    end
+    local snap = table.remove(undoStack)
+    local cls = (snap.cls and snap.cls:IsValid()) and snap.cls or nil
+    if not cls and snap.classPath then
+        cls = loadClassBlocking(snap.classPath)
+    end
+    if not cls or not cls:IsValid() then
+        local msg = string.format("Не удалось загрузить класс для отката: %s", snap.className)
+        notify(msg)
+        setHudFlash(msg, 3.0)
+        return
+    end
+    local okS, spawned = pcall(function() return world:SpawnActor(cls, snap.loc, snap.rot) end)
+    if okS and spawned and spawned:IsValid() then
+        pcall(function() spawned:SetActorScale3D(snap.scale) end)
+        if snap.fuel ~= nil then
+            pcall(function() spawned.Fuel = snap.fuel end)
+        end
+        local msg = string.format("Восстановлено (Ctrl+Z): %s  [осталось: %d]", snap.className, #undoStack)
+        notify(msg)
+        setHudFlash(msg, 3.0)
+    else
+        local msg = string.format("Ошибка спавна при откате: %s", snap.className)
+        notify(msg)
+        setHudFlash(msg, 3.0)
     end
 end
 
@@ -944,6 +1057,15 @@ local function updateHudLive()
     end
     if state.hudInspector then badges[#badges + 1] = "[ИНСПЕКТОР]" end
 
+    local now = os.clock()
+    if hudFlashText ~= "" then
+        if now < hudFlashUntil then
+            badges[#badges + 1] = hudFlashText
+        else
+            hudFlashText = ""
+        end
+    end
+
     local showHud = (#badges > 0) and (not ui.isMenuOpen())
     if not showHud then
         ui.updateHud("", "", false)
@@ -990,6 +1112,8 @@ ui.init(catalog, {
         elseif kind == "animals" then state.eraseAnimals = not state.eraseAnimals end
     end,
     eraseTarget          = eraseTarget,
+    undoErase            = undoLastErase,
+    getUndoCount         = function() return #undoStack end,
     cleanupLooseItems    = cleanupLooseItems,
     spawnItem            = spawnItem,
     addMoney             = addMoney,
@@ -1029,6 +1153,16 @@ bindKey(config.KeyInstantBuild,  "buildAim")
 bindKey(config.KeyToggleFly,     "toggleFly")
 bindKey(config.KeyInspectTarget, "inspect")
 
+if Key and Key.Z and ModifierKey and ModifierKey.CONTROL then
+    local registerKey = RegisterKeyBindAsync or RegisterKeyBind
+    registerKey(Key.Z, { ModifierKey.CONTROL }, function()
+        local now = os.clock()
+        if (now - (lastKeyAt["undo"] or 0)) < 0.25 then return end
+        lastKeyAt["undo"] = now
+        pending.undo = true
+    end)
+end
+
 do
     local registerKey = RegisterKeyBindAsync or RegisterKeyBind
     registerKey(Key.ESCAPE, function()
@@ -1040,13 +1174,14 @@ do
     end)
 end
 
-log("v1.2 loaded! Press F1 in-game to open RanchDevTools menu.")
+log("v1.3 loaded! Press F1 in-game to open RanchDevTools menu.")
 
 -- Main lightweight async loop (polls buttons at ~20ms when menu open, updates HUD/movement/fly)
 LoopAsync(20, function()
     if tickInFlight then return false end
     local needWork = pending.toggleMenu or pending.escClose or pending.restoreInput
-                     or pending.erase or pending.buildAim or pending.toggleFly or pending.inspect
+                     or pending.erase or pending.undo or pending.buildAim or pending.toggleFly or pending.inspect
+                     or (hudFlashText ~= "")
                      or ui.isMenuOpen() or (#pendingAutoBuilds > 0) or state.flyMode or state.freeBuild
                      or state.godMode or state.infAmmo or (state.speedMult > 1.05) or state.eraserMode
                      or state.hudInspector or (not autoBuildHooked)
@@ -1087,6 +1222,10 @@ LoopAsync(20, function()
             if pending.erase then
                 pending.erase = false
                 eraseTarget(false)
+            end
+            if pending.undo then
+                pending.undo = false
+                undoLastErase()
             end
             if pending.buildAim then
                 pending.buildAim = false
