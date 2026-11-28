@@ -14,6 +14,7 @@
 | `WildlifeMod` | Valik | 1.4 | Lua | — | Збалансовані природні зустрічі диких тварин по всій карті (кооп-сумісно) + розбирання збитих авто тварин |
 | `UkrainianRadio` | Valik | 1.0 | Lua | — | Живі українські FM-станції (Radio Browser API + WMPlayer) у всіх авто без втрати сигналу |
 | `WildGeese` | Valik | 1.5 | Lua + Pak | `/Game/Mods/WildGeese/` | 3D-зграї диких гусей у небі (60 FPS, реалістичне падіння, розбирання в `BP_ChickenMeat`) |
+| `RanchDevTools` | kappuchino024 | 1.0 | Lua + Pak | `/Game/Mods/RanchDevTools/` | Нативний UMG Dev/Test-тулкит: безкоштовне і миттєве будівництво, ластик (F2), спавнер (125+ позицій), час/погода/гроші, політ (F4), телепорти та інспектор (F5) |
 
 ## Занятые горячие клавиши (Keybinds)
 
@@ -21,6 +22,11 @@
 |---------|-----|----------|
 | `Ctrl + O` | UE4SS (система) | Открыть/скрыть UE4SS GUI |
 | `Ctrl + R` | UE4SS (система) | Hot-reload Lua-модов |
+| `F1` | `RanchDevTools` | Відкрити / закрити нативне UMG-меню DevTools |
+| `F2` | `RanchDevTools` | Знищити об'єкт під прицілом (працює тільки при вкл. Ластику) |
+| `F3` | `RanchDevTools` | Миттєво добудувати креслення під прицелом |
+| `F4` | `RanchDevTools` | Увімкнути / вимкнути Політ (NoClip) |
+| `F5` | `RanchDevTools` | Інспектувати об'єкт під прицелом + запис у `inspector_log.txt` |
 | `1–6`, `0` | `QuickHotbar` | Швидке перемикання інструментів/зброї |
 | `E` | `RanchQoL` / `CarHijack` | Добрати колоду (2..5) / завантажити 5 колод у пилку (коли в руках колода); викрасти трафік-авто (коли біля трафіку) |
 | `G` | `CarHijack` | Альтернативна клавіша викрадення трафік-авто |
@@ -47,3 +53,4 @@
 | `ABP_AdvancedPopulationControl` | `WildlifeMod` | Runtime Tuning | Збалансовані зустрічі диких тварин + roadkill `DamageRifle` |
 | `Vehicle_RanchBase_C` | `NoFlyingVehicles` | Runtime Guard | Анти-зліт, фікс виходу з авто, Anti-Sway причепів |
 | `BP_Rifle_C` / `BP_Magnum_C` (постріл) | `WildGeese` | Hook | Перевірка влучання по 3D-гусях у польоті |
+| `BP_MasterPrebuildPart_C:ReceiveBeginPlay` | `RanchDevTools` | Hook | Опційна авто-добудова нових креслень (лише коли перемикач увімкнено в меню) |
