@@ -1,4 +1,4 @@
-# RanchDevTools v1.1
+# RanchDevTools v1.2
 
 Нативный внутриигровой UMG-тулкит для тестирования модов и песочницы в **Ranch Simulator (UE 5.7.4)**.
 

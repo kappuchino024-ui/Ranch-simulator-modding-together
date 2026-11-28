@@ -363,7 +363,7 @@ local function buildMenuTree(widget)
 
     -- 1. Header Bar
     local hdrRow = makeRow(tree)
-    local titleTxt = makeText(tree, "RANCH DEV TOOLS  v1.1", 19, COL.TEXT_ACCENT, false)
+    local titleTxt = makeText(tree, "RANCH DEV TOOLS  v1.2", 19, COL.TEXT_ACCENT, false)
     addHChild(hdrRow, titleTxt, 12, 1.0)
     local fixFocusBtn = makeButton(tree, "Сброс ввода", 12, function()
         if handlers.forceRestoreInput then handlers.forceRestoreInput() end
@@ -873,6 +873,12 @@ end
 
 function M.restoreGameInput(pc, world)
     local cls = ensureClasses()
+    if world and world:IsValid() then
+        pcall(function()
+            local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
+            if gs and gs:IsValid() then gs:SetGamePaused(world, false) end
+        end)
+    end
     if not pc or not pc:IsValid() then return end
     pcall(function() pc.bShowMouseCursor = false end)
     pcall(function() cls.WBL:SetInputMode_GameOnly(pc, true) end)
@@ -887,24 +893,37 @@ end
 function M.setMenuOpen(pc, world, open, fromEsc)
     if not M.ensureWidgets(pc, world) then return false end
     local cls = ensureClasses()
-    menuOpen = (open == true)
-    if menuOpen then
+
+    if open == true then
+        -- Never open DevTools on top of Pause Menu, Main Menu, Shop, Computer, or Building Book!
+        local blocked = false
+        if world and world:IsValid() then
+            pcall(function()
+                local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
+                if gs and gs:IsValid() and gs:IsGamePaused(world) == true then
+                    blocked = true
+                end
+            end)
+        end
+        if not blocked and pc and pc:IsValid() then
+            pcall(function()
+                if pc.bShowMouseCursor == true then blocked = true end
+            end)
+        end
+        if blocked then
+            return false
+        end
+
+        menuOpen = true
         menuWidget:SetVisibility(0) -- Visible
         M.refreshVisuals()
         pcall(function() pc.bShowMouseCursor = true end)
         pcall(function() cls.WBL:SetInputMode_GameAndUIEx(pc, menuWidget, 0, false, false) end)
     else
+        menuOpen = false
         menuWidget:SetVisibility(1) -- Collapsed
-        local paused = false
-        if fromEsc and world and world:IsValid() then
-            pcall(function()
-                local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
-                if gs and gs:IsValid() then
-                    paused = (gs:IsGamePaused(world) == true)
-                end
-            end)
-        end
-        if not paused then
+        -- When closed via Esc, let the game's Pause Menu keep cursor/focus if it opened!
+        if not fromEsc then
             M.restoreGameInput(pc, world)
         end
     end

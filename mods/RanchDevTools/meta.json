@@ -1,6 +1,6 @@
 {
   "name": "RanchDevTools",
-  "version": "1.1",
+  "version": "1.2",
   "author": "kappuchino024",
   "type": "Lua + Pak",
   "mount_point": "/Game/Mods/RanchDevTools/",

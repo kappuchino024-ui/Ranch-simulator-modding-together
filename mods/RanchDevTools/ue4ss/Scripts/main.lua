@@ -1,4 +1,4 @@
--- RanchDevTools v1.1 for Ranch Simulator (UE 5.7.4 / UE4SS v4.0+)
+-- RanchDevTools v1.2 for Ranch Simulator (UE 5.7.4 / UE4SS v4.0+)
 -- Native UMG + UE4SS Lua modding/testing toolkit.
 -- All cheat toggles default to OFF on startup.
 
@@ -1040,7 +1040,7 @@ do
     end)
 end
 
-log("v1.1 loaded! Press F1 in-game to open RanchDevTools menu.")
+log("v1.2 loaded! Press F1 in-game to open RanchDevTools menu.")
 
 -- Main lightweight async loop (polls buttons at ~20ms when menu open, updates HUD/movement/fly)
 LoopAsync(20, function()
