@@ -2,12 +2,13 @@
 -- All cheat toggles start OFF by default for safe co-op play.
 
 return {
-    -- Hotkeys (F1-F5)
+    -- Hotkeys (F1-F6)
     KeyToggleMenu     = Key.F1,
     KeyEraseTarget    = Key.F2,
     KeyInstantBuild   = Key.F3,
     KeyToggleFly      = Key.F4,
     KeyInspectTarget  = Key.F5,
+    KeyHideHud        = Key.F6,
 
     -- Default states on startup (all OFF)
     DefaultFreeBuild        = false,
@@ -17,6 +18,8 @@ return {
     DefaultGodMode          = false,
     DefaultInfiniteAmmo     = false,
     DefaultHudInspector     = false,
+    DefaultInvisible        = false,
+    DefaultHideHud          = false,
 
     -- Eraser safety category filters
     AllowEraseBuildings = true,

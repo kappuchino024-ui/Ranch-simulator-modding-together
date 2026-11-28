@@ -16,9 +16,27 @@ end
 local SCRIPT_DIR = getScriptDir()
 local WAYPOINTS_FILE = SCRIPT_DIR .. "waypoints_save.json"
 local INSPECTOR_LOG  = SCRIPT_DIR .. "inspector_log.txt"
+local AUTO_DIR          = SCRIPT_DIR .. "..\\..\\RanchAutomation\\Scripts\\"
+local AUTO_SCANS_FILE   = AUTO_DIR .. "ranch_automation_site_scans.json"
+local AUTO_CATALOG_FILE = AUTO_DIR .. "ranch_automation_prop_catalog.json"
+local AUTO_STATE_FILE   = AUTO_DIR .. "ranch_automation_state.json"
+local AUTO_RELOAD_FLAG  = AUTO_DIR .. "ranch_automation_reload.flag"
+local AUTO_SPAWN_FLAG   = AUTO_DIR .. "ranch_automation_spawn.flag"
 
 local function log(msg)
     print("[RanchDevTools] " .. tostring(msg) .. "\n")
+end
+
+local function delayOnGameThread(ms, fn)
+    if ExecuteInGameThreadWithDelay then
+        ExecuteInGameThreadWithDelay(ms, fn)
+    elseif ExecuteWithDelay then
+        ExecuteWithDelay(ms, function()
+            ExecuteInGameThread(fn)
+        end)
+    else
+        ExecuteInGameThread(fn)
+    end
 end
 
 -- Runtime state (all cheats OFF by default)
@@ -34,6 +52,8 @@ local state = {
     godMode        = config.DefaultGodMode,
     infAmmo        = config.DefaultInfiniteAmmo,
     hudInspector   = config.DefaultHudInspector,
+    invisible      = config.DefaultInvisible,
+    hideHud        = config.DefaultHideHud,
     speedMult      = 1.0,
     timeScale      = 1.0,
 }
@@ -47,6 +67,7 @@ local pending = {
     buildAim     = false,
     toggleFly    = false,
     inspect      = false,
+    toggleHideHud= false,
 }
 
 local UNDO_MAX = 25
@@ -60,11 +81,16 @@ local autoBuildHooked = false
 local pendingAutoBuilds = {} -- { { actor = a, runAt = t }, ... }
 local autoBuildQueuedAddrs = {}
 local origWalkSpeed = nil
+local origMaxAccel = nil
 local origFlySpeed = nil
 local origGravityScale = nil
 local lastFlyTickAt = nil
 local lastHudCheck = 0
 local lastAmmoCheck = 0
+local lastVisCheck = 0
+local lastHideHudCheck = 0
+local hiddenAttachedActors = {}
+local hiddenHudWidgets = {}
 local customWaypoints = { [1] = nil, [2] = nil }
 
 -- Load saved custom waypoints if present
@@ -660,6 +686,38 @@ end
 -- ============================================================================
 -- 3. SPAWNER SYSTEM
 -- ============================================================================
+local function forceActivateAnimal(animal)
+    if not animal or not animal:IsValid() then return end
+    pcall(function() animal:SetActorHiddenInGame(false) end)
+    pcall(function() animal.Active = true end)
+    pcall(function() animal["Saved?"] = false end)
+    pcall(function() animal:SetReplicates(true) end)
+    pcall(function() animal:SetReplicateMovement(true) end)
+    pcall(function() animal:SpawnDefaultController() end)
+    pcall(function()
+        local am = animal.ABP_Comp_Animal_ActivationManager
+        if am and am:IsValid() then
+            pcall(function() am.Active = false end)
+            pcall(function() am.ActiveStatus = true end)
+            pcall(function() am:fnSetAnimalStatus(true) end)
+            pcall(function() am:fnEnableComponents() end)
+        end
+    end)
+end
+
+local function traceQuickGroundZ(world, x, y)
+    local ksl = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+    if not ksl or not ksl:IsValid() or not world or not world:IsValid() then return nil end
+    local hitRes = {}
+    local zeroCol = { R = 0, G = 0, B = 0, A = 0 }
+    local ok, hit = pcall(function()
+        return ksl:LineTraceSingle(world, { X = x, Y = y, Z = 60000.0 }, { X = x, Y = y, Z = -120000.0 }, 0, false, {}, 0, hitRes, true, zeroCol, zeroCol, 0.0)
+    end)
+    if not ok or not hit then return nil end
+    local impact = hitRes.ImpactPoint or hitRes.Location
+    return impact and impact.Z or nil
+end
+
 local function spawnItem(item, qty)
     local pc, pawn, world = getPlayerContext()
     if not pc or not world then return end
@@ -676,23 +734,95 @@ local function spawnItem(item, qty)
         return
     end
 
+    local isAnimal = (item.isAnimal == true) or (string.find(string.lower(item.classPath or ""), "/animals/", 1, true) ~= nil)
+    local gs = isAnimal and StaticFindObject("/Script/Engine.Default__GameplayStatics") or nil
+    local kml = isAnimal and StaticFindObject("/Script/Engine.Default__KismetMathLibrary") or nil
+
     local dist = item.dist or 250.0
+    local step = isAnimal and 140.0 or 95.0
     local count = qty or 1
     local spawned = 0
     for i = 1, count do
-        local sideOffset = (i - 1 - (count - 1) * 0.5) * 95.0
-        local loc = {
-            X = baseLoc.X + fx * dist + rx * sideOffset,
-            Y = baseLoc.Y + fy * dist + ry * sideOffset,
-            Z = baseLoc.Z + 80.0,
-        }
+        local sideOffset = (i - 1 - (count - 1) * 0.5) * step
+        local lx = baseLoc.X + fx * dist + rx * sideOffset
+        local ly = baseLoc.Y + fy * dist + ry * sideOffset
+        local lz = baseLoc.Z + 80.0
+        if isAnimal then
+            local gz = traceQuickGroundZ(world, lx, ly)
+            if gz then lz = gz + 95.0 end
+        end
+        local loc = { X = lx, Y = ly, Z = lz }
         local rot = { Pitch = 0.0, Yaw = yaw + 180.0, Roll = 0.0 }
-        local okS, actor = pcall(function() return world:SpawnActor(cls, loc, rot) end)
-        if okS and actor and actor:IsValid() then
+
+        local actor = nil
+        if isAnimal and gs and gs:IsValid() and kml and kml:IsValid() then
+            pcall(function()
+                local xform = kml:MakeTransform(loc, rot, { X = 1.0, Y = 1.0, Z = 1.0 })
+                local def = gs:BeginDeferredActorSpawnFromClass(world, cls, xform, 2, CreateInvalidObject(), 0)
+                if def and def:IsValid() then
+                    local fin = gs:FinishSpawningActor(def, xform, 0)
+                    if fin and fin:IsValid() then
+                        actor = fin
+                    elseif def:IsValid() then
+                        actor = def
+                    end
+                end
+            end)
+        end
+        if not actor or not actor:IsValid() then
+            local okS, a = pcall(function() return world:SpawnActor(cls, loc, rot) end)
+            if okS and a and a:IsValid() then actor = a end
+        end
+        if actor and actor:IsValid() then
+            if isAnimal then forceActivateAnimal(actor) end
             spawned = spawned + 1
         end
     end
     notify(string.format("Заспавнено %s x%d (успешно %d)", item.name, count, spawned))
+end
+
+local function spawnAutoModItem(kind, id, qty, label)
+    local pc, pawn, world = getPlayerContext()
+    if not pc or not world then
+        notify("Мир не найден.")
+        return
+    end
+    local camMgr = pc.PlayerCameraManager
+    local baseLoc = (pawn and pawn:K2_GetActorLocation()) or (camMgr and camMgr:GetCameraLocation())
+    if not baseLoc then return end
+    local yaw = camMgr and camMgr:GetCameraRotation().Yaw or 0.0
+    local rad = math.rad(yaw)
+    local fx, fy = math.cos(rad), math.sin(rad)
+
+    local sx, sy, sz = baseLoc.X + fx * 220.0, baseLoc.Y + fy * 220.0, baseLoc.Z
+    if kind == "vein" or kind == "crate" or kind == "chunk" then
+        local fwdDist = (kind == "vein") and 340.0 or 200.0
+        sx = baseLoc.X + fx * fwdDist
+        sy = baseLoc.Y + fy * fwdDist
+        local hit = traceUnderCrosshair(1800.0)
+        if hit and hit.location and (hit.distM or 999) <= 15.0 then
+            sx, sy, sz = hit.location.X, hit.location.Y, hit.location.Z
+        else
+            local gz = traceQuickGroundZ(world, sx, sy)
+            if gz then sz = gz end
+        end
+    end
+
+    local f = io.open(AUTO_SPAWN_FLAG, "a")
+    if not f then
+        notify("Не удалось записать запрос в RanchAutomation.")
+        return
+    end
+    f:write(string.format("%s|%s|%d|%.1f|%.1f|%.1f|%.1f\n", kind, tostring(id), qty or 1, sx, sy, sz, yaw))
+    f:close()
+
+    if kind == "chunk" then
+        notify(string.format("Запрос спавна: %s ×%d", label or id, qty or 1))
+    elseif kind == "vein" then
+        notify("Запрос спавна жилы: " .. (label or id))
+    else
+        notify("Запрос RanchAutomation: " .. (label or id))
+    end
 end
 
 -- ============================================================================
@@ -801,13 +931,16 @@ local function applyMovement(pc, pawn, dt)
         local cmc = pawn.CharacterMovement
         if not cmc or not cmc:IsValid() then return end
         if origWalkSpeed == nil then origWalkSpeed = cmc.MaxWalkSpeed end
+        if origMaxAccel == nil then origMaxAccel = cmc.MaxAcceleration end
         if origFlySpeed == nil then origFlySpeed = cmc.MaxFlySpeed end
         if origGravityScale == nil then origGravityScale = cmc.GravityScale end
 
         if state.speedMult > 1.05 then
             cmc.MaxWalkSpeed = (origWalkSpeed or 600.0) * state.speedMult
-        elseif origWalkSpeed ~= nil then
-            cmc.MaxWalkSpeed = origWalkSpeed
+            cmc.MaxAcceleration = (origMaxAccel or 2048.0) * state.speedMult
+        else
+            if origWalkSpeed ~= nil then cmc.MaxWalkSpeed = origWalkSpeed end
+            if origMaxAccel ~= nil then cmc.MaxAcceleration = origMaxAccel end
         end
 
         if state.flyMode then
@@ -815,7 +948,7 @@ local function applyMovement(pc, pawn, dt)
             local turbo = (not ui.isMenuOpen() and isKeyHeld(pc, KEY_SHIFT)) and 2.0 or 1.0
             cmc.GravityScale = 0.0
             cmc.MaxFlySpeed = 1400.0 * state.speedMult * turbo
-            cmc.BrakingDecelerationFlying = 5000.0
+            cmc.BrakingDecelerationFlying = 5000.0 * state.speedMult
             cmc:SetMovementMode(5, 0) -- MOVE_Flying
             pawn:SetActorEnableCollision(false)
 
@@ -886,6 +1019,135 @@ local function toggleInfAmmo()
     notify("Бесконечные патроны: " .. (state.infAmmo and "ВКЛ" or "ВЫКЛ"))
 end
 
+local function applyInvisibleToPawn(pawn, hide)
+    if not pawn or not pawn:IsValid() then return end
+    pcall(function() pawn:SetActorHiddenInGame(hide) end)
+    pcall(function()
+        local root = pawn.RootComponent
+        if root and root:IsValid() then
+            root:SetHiddenInGame(hide, true)
+        end
+    end)
+    pcall(function()
+        for _, prop in ipairs({ "AttachedActor", "LocalAttachedActor", "MagnumRef", "RifleRef", "ToolRef" }) do
+            local att = pawn[prop]
+            if att and att:IsValid() and not isCDO(att) then
+                pcall(function() att:SetActorHiddenInGame(hide) end)
+                if hide then
+                    local okA, addr = pcall(function() return att:GetAddress() end)
+                    if okA and addr then hiddenAttachedActors[addr] = att end
+                end
+            end
+        end
+    end)
+    if not hide then
+        for _, att in pairs(hiddenAttachedActors) do
+            if att and att:IsValid() then
+                pcall(function() att:SetActorHiddenInGame(false) end)
+            end
+        end
+        hiddenAttachedActors = {}
+    end
+end
+
+local function toggleInvisible()
+    state.invisible = not state.invisible
+    local _, pawn = getPlayerContext()
+    if pawn and pawn:IsValid() then
+        applyInvisibleToPawn(pawn, state.invisible)
+    end
+    notify("Невидимость персонажа: " .. (state.invisible and "ВКЛ" or "ВЫКЛ"))
+end
+
+local function isPausedGame(world)
+    if not world or not world:IsValid() then return false end
+    local paused = false
+    pcall(function()
+        local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
+        if gs and gs:IsValid() and gs:IsGamePaused(world) == true then
+            paused = true
+        end
+    end)
+    return paused
+end
+
+local function isProtectedMenuWidget(w, menuAddr, hudAddr)
+    local okA, addr = pcall(function() return w:GetAddress() end)
+    if not okA or not addr then return true end
+    if menuAddr and addr == menuAddr then return true end
+    if hudAddr and addr == hudAddr then return true end
+    local okN, fn = pcall(function() return w:GetFullName() or "" end)
+    if not okN or not fn then return true end
+    local lo = string.lower(fn)
+    for _, pat in ipairs({ "pause", "mainmenu", "options", "settings", "escmenu" }) do
+        if string.find(lo, pat, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function applyHideHud(pc, world)
+    pcall(function()
+        if pc and pc:IsValid() and pc.MyHUD and pc.MyHUD:IsValid() then
+            pc.MyHUD.bShowHUD = false
+        end
+    end)
+    ui.updateHud("", "", false)
+    if isPausedGame(world) then return end
+
+    local menuW, hudW = ui.getOwnWidgets()
+    local menuAddr = (menuW and menuW:IsValid()) and menuW:GetAddress() or nil
+    local hudAddr  = (hudW and hudW:IsValid()) and hudW:GetAddress() or nil
+
+    local widgets = FindAllOf("UserWidget")
+    if not widgets then return end
+    for i = 1, #widgets do
+        local w = widgets[i]
+        if w and w:IsValid() and not isCDO(w) and not isProtectedMenuWidget(w, menuAddr, hudAddr) then
+            local okV, vis = pcall(function() return w:GetVisibility() end)
+            if okV and (vis == 0 or vis == 3 or vis == 4) then
+                local okA, addr = pcall(function() return w:GetAddress() end)
+                if okA and addr then
+                    if not hiddenHudWidgets[addr] then
+                        hiddenHudWidgets[addr] = { widget = w, prevVis = vis }
+                    end
+                    pcall(function() w:SetVisibility(1) end)
+                end
+            end
+        end
+    end
+end
+
+local function restoreAllHiddenHud(pc)
+    pcall(function()
+        if pc and pc:IsValid() and pc.MyHUD and pc.MyHUD:IsValid() then
+            pc.MyHUD.bShowHUD = true
+        end
+    end)
+    for _, entry in pairs(hiddenHudWidgets) do
+        if entry.widget and entry.widget:IsValid() then
+            pcall(function() entry.widget:SetVisibility(entry.prevVis or 0) end)
+        end
+    end
+    hiddenHudWidgets = {}
+end
+
+local function toggleHideHud(fromHotkey)
+    state.hideHud = not state.hideHud
+    local pc, _, world = getPlayerContext()
+    if state.hideHud then
+        if ui.isMenuOpen() and not fromHotkey then
+            ui.setMenuOpen(pc, world, false, false)
+        end
+        applyHideHud(pc, world)
+        log("Весь интерфейс скрыт (нажми F6 или F1 чтобы вернуть).")
+    else
+        restoreAllHiddenHud(pc)
+        notify("Интерфейс восстановлен.")
+    end
+end
+
 local function setSpeedMult(mult)
     state.speedMult = mult
     local pc, pawn = getPlayerContext()
@@ -937,6 +1199,499 @@ local function teleportLandmark(id, label)
         end
     end
     notify("Локация не загружена в памяти: " .. label)
+end
+
+local function traceGroundZ(world, x, y)
+    local ksl = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+    if not ksl or not ksl:IsValid() or not world or not world:IsValid() then return nil end
+    local hitRes = {}
+    local zeroCol = { R = 0, G = 0, B = 0, A = 0 }
+    local ok, hit = pcall(function()
+        return ksl:LineTraceSingle(world, { X = x, Y = y, Z = 60000.0 }, { X = x, Y = y, Z = -120000.0 }, 0, false, {}, 0, hitRes, true, zeroCol, zeroCol, 0.0)
+    end)
+    if not ok or not hit then return nil end
+    local impact = hitRes.ImpactPoint or hitRes.Location
+    return impact and impact.Z or nil
+end
+
+local function teleportAutoLocation(locId, label)
+    local statePath = SCRIPT_DIR .. "..\\..\\RanchAutomation\\Scripts\\ranch_automation_state.json"
+    local f = io.open(statePath, "r")
+    if not f then
+        notify("Файл RanchAutomation ещё не создан (зайди на карту DLC).")
+        return
+    end
+    local raw = f:read("*a")
+    f:close()
+    local block = raw and string.match(raw, '"' .. locId .. '"%s*:%s*{([^}]*)}')
+    if not block then
+        notify("Координаты '" .. locId .. "' пока не сохранены в RanchAutomation.")
+        return
+    end
+    local x = tonumber(string.match(block, '"X"%s*:%s*([%-%.%d]+)'))
+    local y = tonumber(string.match(block, '"Y"%s*:%s*([%-%.%d]+)'))
+    local z = tonumber(string.match(block, '"Z"%s*:%s*([%-%.%d]+)')) or -38931.0
+    if not x or not y then
+        notify("Не удалось прочитать координаты: " .. locId)
+        return
+    end
+
+    local _, pawn, world = getPlayerContext()
+    if not pawn or not world then
+        notify("Персонаж или мир не найдены.")
+        return
+    end
+
+    local tx, ty = x + 320.0, y
+    local gz = traceGroundZ(world, tx, ty)
+    if gz then
+        teleportPawnTo({ X = tx, Y = ty, Z = gz + 120.0 })
+        notify("Телепорт: " .. label)
+        return
+    end
+
+    -- Distant World Partition cell: place slightly above expected terrain & snap smoothly once streamed in
+    teleportPawnTo({ X = tx, Y = ty, Z = z + 450.0 })
+    pcall(function()
+        local cmc = pawn.CharacterMovement
+        if cmc and cmc:IsValid() then
+            cmc.Velocity = { X = 0, Y = 0, Z = 0 }
+        end
+    end)
+    notify("Телепорт (подгрузка рельефа): " .. label)
+
+    local snapped = false
+    for _, delayMs in ipairs({ 250, 600, 1100 }) do
+        delayOnGameThread(delayMs, function()
+            if snapped then return end
+            local _, curPawn, curWorld = getPlayerContext()
+            if not curPawn or not curWorld then return end
+            local hitZ = traceGroundZ(curWorld, tx, ty)
+            if hitZ then
+                snapped = true
+                pcall(function()
+                    curPawn:K2_SetActorLocation({ X = tx, Y = ty, Z = hitZ + 120.0 }, false, {}, true)
+                    local cmc = curPawn.CharacterMovement
+                    if cmc and cmc:IsValid() then
+                        cmc.Velocity = { X = 0, Y = 0, Z = 0 }
+                    end
+                end)
+            end
+        end)
+    end
+end
+
+local function getActorBoundsSafe(actor)
+    if not actor or not actor:IsValid() then return nil, nil end
+    local origin, extent = {}, {}
+    local ok, r1, r2 = pcall(function()
+        return actor:GetActorBounds(false, origin, extent, false)
+    end)
+    if ok then
+        if origin and origin.X ~= nil and extent and extent.X ~= nil then return origin, extent end
+        if type(r1) == "userdata" or type(r1) == "table" then
+            if r1.X ~= nil and r2 and r2.X ~= nil then return r1, r2 end
+        end
+    end
+    return nil, nil
+end
+
+local function extractHitActorFromRes(h)
+    if not h then return nil end
+    local rawObj = nil
+    pcall(function()
+        if h.HitObjectHandle and h.HitObjectHandle.ReferenceObject then
+            local o = h.HitObjectHandle.ReferenceObject:Get()
+            if o and o:IsValid() then rawObj = o end
+        end
+    end)
+    if not rawObj then
+        pcall(function()
+            if h.Component then
+                local c = h.Component:Get()
+                if c and c:IsValid() then rawObj = c end
+            end
+        end)
+    end
+    return resolveHitActor(rawObj)
+end
+
+local function traceLandscapeZ(world, x, y, pawn)
+    local ksl = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+    if not ksl or not ksl:IsValid() or not world or not world:IsValid() then return nil end
+    local ignoreList = {}
+    if pawn and pawn:IsValid() then ignoreList[1] = pawn end
+    local zeroCol = { R = 0, G = 0, B = 0, A = 0 }
+
+    local multiHits = {}
+    local okM, hitM, retHits = pcall(function()
+        return ksl:LineTraceMulti(
+            world, { X = x, Y = y, Z = 60000.0 }, { X = x, Y = y, Z = -120000.0 },
+            0, false, ignoreList, 0, multiHits, true, zeroCol, zeroCol, 0.0
+        )
+    end)
+    local hitList = (#multiHits > 0 and multiHits) or (type(retHits) == "table" and retHits or nil)
+    if okM and hitM and hitList then
+        for i = 1, #hitList do
+            local h = hitList[i]
+            local a = extractHitActorFromRes(h)
+            local clsN = a and shortClassName(a) or ""
+            if string.find(string.lower(clsN), "landscape", 1, true) then
+                local imp = h.ImpactPoint or h.Location
+                local nrm = h.ImpactNormal or h.Normal or { X = 0, Y = 0, Z = 1 }
+                if imp then
+                    return { Z = imp.Z, normalZ = nrm.Z or 1.0, hitClass = clsN }
+                end
+            end
+        end
+    end
+
+    local hitRes = {}
+    local okS, hitS = pcall(function()
+        return ksl:LineTraceSingle(
+            world, { X = x, Y = y, Z = 60000.0 }, { X = x, Y = y, Z = -120000.0 },
+            0, false, ignoreList, 0, hitRes, true, zeroCol, zeroCol, 0.0
+        )
+    end)
+    if not okS or not hitS then return nil end
+    local imp = hitRes.ImpactPoint or hitRes.Location
+    local nrm = hitRes.ImpactNormal or hitRes.Normal or { X = 0, Y = 0, Z = 1 }
+    local a = extractHitActorFromRes(hitRes)
+    if not imp then return nil end
+    return { Z = imp.Z, normalZ = nrm.Z or 1.0, hitClass = a and shortClassName(a) or "?" }
+end
+
+local siteScanBlobs = {} -- [locId] = preformatted JSON object string
+
+local function loadExistingSiteScanBlobs()
+    if next(siteScanBlobs) then return end
+    local f = io.open(AUTO_SCANS_FILE, "r")
+    if not f then return end
+    local raw = f:read("*a")
+    f:close()
+    if not raw or raw == "" then return end
+    for _, key in ipairs({ "scrapyard", "quarry", "saltflat", "mine" }) do
+        local startPos = string.find(raw, '"' .. key .. '"%s*:%s*{')
+        if startPos then
+            local braceStart = string.find(raw, "{", startPos)
+            if braceStart then
+                local depth, inStr, esc = 0, false, false
+                for p = braceStart, #raw do
+                    local ch = raw:sub(p, p)
+                    if esc then
+                        esc = false
+                    elseif ch == "\\" then
+                        esc = true
+                    elseif ch == '"' then
+                        inStr = not inStr
+                    elseif not inStr then
+                        if ch == "{" then depth = depth + 1
+                        elseif ch == "}" then
+                            depth = depth - 1
+                            if depth == 0 then
+                                siteScanBlobs[key] = raw:sub(braceStart, p)
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function writeSiteScansFile()
+    local parts = {}
+    for _, key in ipairs({ "scrapyard", "quarry", "saltflat", "mine" }) do
+        if siteScanBlobs[key] then
+            parts[#parts + 1] = string.format('  "%s": %s', key, siteScanBlobs[key])
+        end
+    end
+    local f = io.open(AUTO_SCANS_FILE, "w")
+    if not f then return false end
+    f:write("{\n" .. table.concat(parts, ",\n") .. "\n}\n")
+    f:close()
+    return true
+end
+
+local function updateStateLocationEntry(locId, x, y, z)
+    local f = io.open(AUTO_STATE_FILE, "r")
+    if not f then return end
+    local raw = f:read("*a")
+    f:close()
+    if not raw or raw == "" then return end
+    local pattern = '("' .. locId .. '"%s*:%s*{[^}]*"X"%s*:%s*)[%-%.%d]+([^}]*"Y"%s*:%s*)[%-%.%d]+([^}]*"Z"%s*:%s*)[%-%.%d]+'
+    local updated, count = string.gsub(raw, pattern, function(a, b, c)
+        return string.format("%s%d%s%d%s%d", a, math.floor(x), b, math.floor(y), c, math.floor(z))
+    end)
+    if count and count > 0 then
+        local fw = io.open(AUTO_STATE_FILE, "w")
+        if fw then
+            fw:write(updated)
+            fw:close()
+        end
+    end
+end
+
+local function scanAutoSite(locId, label)
+    loadExistingSiteScanBlobs()
+    local pc, pawn, world = getPlayerContext()
+    if not pc or not pawn or not world then
+        notify("Сканер: игрок или мир не найдены.")
+        return
+    end
+    local pLoc = pawn:K2_GetActorLocation()
+    local camMgr = pc.PlayerCameraManager
+    local camYaw = 0.0
+    local aimJson = "null"
+    local hasAimHit = false
+
+    if camMgr and camMgr:IsValid() then
+        local ksl = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+        local kml = StaticFindObject("/Script/Engine.Default__KismetMathLibrary")
+        local startLoc = camMgr:GetCameraLocation()
+        local camRot = camMgr:GetCameraRotation()
+        camYaw = camRot.Yaw or 0.0
+        if ksl and kml then
+            local fwd = kml:GetForwardVector(camRot)
+            local endLoc = { X = startLoc.X + fwd.X * 4500.0, Y = startLoc.Y + fwd.Y * 4500.0, Z = startLoc.Z + fwd.Z * 4500.0 }
+            local hitRes = {}
+            local zeroCol = { R = 0, G = 0, B = 0, A = 0 }
+            local okH, wasHit = pcall(function()
+                return ksl:LineTraceSingle(world, startLoc, endLoc, 0, false, { pawn }, 0, hitRes, true, zeroCol, zeroCol, 0.0)
+            end)
+            if okH and wasHit then
+                local imp = hitRes.ImpactPoint or hitRes.Location
+                local nrm = hitRes.ImpactNormal or hitRes.Normal or { X = 0, Y = 0, Z = 1 }
+                local ha = extractHitActorFromRes(hitRes)
+                if imp then
+                    hasAimHit = true
+                    local dx, dy, dz = imp.X - startLoc.X, imp.Y - startLoc.Y, imp.Z - startLoc.Z
+                    local dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+                    aimJson = string.format(
+                        '{"X": %.1f, "Y": %.1f, "Z": %.1f, "nx": %.3f, "ny": %.3f, "nz": %.3f, "dist": %.1f, "class": "%s"}',
+                        imp.X, imp.Y, imp.Z, nrm.X or 0, nrm.Y or 0, nrm.Z or 1, dist,
+                        (ha and shortClassName(ha) or "?"):gsub('"', "'")
+                    )
+                end
+            end
+        end
+    end
+
+    local centerHit = traceLandscapeZ(world, pLoc.X, pLoc.Y, pawn)
+    local centerZ = centerHit and centerHit.Z or pLoc.Z
+
+    -- Scan 80x80 m terrain grid (33x33 = 1089 points, step 250cm, half 4000cm)
+    local gridSize, stepCm, halfCm = 33, 250, 4000
+    local heights = {}
+    local minZ, maxZ = 1e9, -1e9
+    local slopeSum, slopeCount = 0.0, 0
+    for gy = 0, gridSize - 1 do
+        local wy = pLoc.Y - halfCm + gy * stepCm
+        for gx = 0, gridSize - 1 do
+            local wx = pLoc.X - halfCm + gx * stepCm
+            local gh = traceLandscapeZ(world, wx, wy, pawn)
+            if gh and gh.Z then
+                local rz = math.floor(gh.Z + 0.5)
+                heights[#heights + 1] = tostring(rz)
+                if rz < minZ then minZ = rz end
+                if rz > maxZ then maxZ = rz end
+                local nz = math.min(1.0, math.max(-1.0, gh.normalZ or 1.0))
+                slopeSum = slopeSum + math.deg(math.acos(math.abs(nz)))
+                slopeCount = slopeCount + 1
+            else
+                heights[#heights + 1] = "null"
+            end
+        end
+    end
+    local avgSlopeDeg = (slopeCount > 0) and (slopeSum / slopeCount) or 0.0
+    if minZ > 1e8 then minZ = math.floor(centerZ) end
+    if maxZ < -1e8 then maxZ = math.floor(centerZ) end
+
+    -- Nearby landmark/road/ranch/water actors within 70m
+    local nearbyJsonList = {}
+    local checkClasses = {
+        "RoadSpawnPoint", "BP_Ranch_01_House_DLC_C", "BP_Ranch_02_House_DLC_C",
+        "BP_Ranch_03_House_DLC_C", "BP_Ranch_04_House_DLC_C",
+        "BP_HardwareStore_DLC_C", "WorldLocation_C", "WaterBody",
+    }
+    for _, cname in ipairs(checkClasses) do
+        local list = FindAllOf(cname)
+        if list then
+            for i = 1, #list do
+                local a = list[i]
+                if a and a:IsValid() and not isCDO(a) then
+                    local okL, al = pcall(function() return a:K2_GetActorLocation() end)
+                    if okL and al then
+                        local dx, dy, dz = al.X - pLoc.X, al.Y - pLoc.Y, al.Z - centerZ
+                        if (dx * dx + dy * dy) <= (7000.0 * 7000.0) then
+                            nearbyJsonList[#nearbyJsonList + 1] = string.format(
+                                '{"cls": "%s", "dx": %.0f, "dy": %.0f, "dz": %.0f}',
+                                shortClassName(a):gsub('"', "'"), dx, dy, dz
+                            )
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local blob = string.format(
+        '{\n    "id": "%s",\n    "center": {"X": %.1f, "Y": %.1f, "Z": %.1f, "yaw": %.1f},\n    "aimHit": %s,\n    "gridSize": %d,\n    "stepCm": %d,\n    "halfCm": %d,\n    "minZ": %d,\n    "maxZ": %d,\n    "avgSlopeDeg": %.1f,\n    "nearby": [%s],\n    "heights": [%s]\n  }',
+        locId, pLoc.X, pLoc.Y, centerZ, camYaw, aimJson,
+        gridSize, stepCm, halfCm, minZ, maxZ, avgSlopeDeg,
+        table.concat(nearbyJsonList, ", "),
+        table.concat(heights, ",")
+    )
+    siteScanBlobs[locId] = blob
+    local wrote = writeSiteScansFile()
+    updateStateLocationEntry(locId, pLoc.X, pLoc.Y, centerZ)
+
+    local msg = string.format(
+        "Скан '%s' %s (80×80 м, рельеф %.1f м, уклон %.1f°, прицел: %s)",
+        label, wrote and "сохранён" or "ОШИБКА ЗАПИСИ",
+        (maxZ - minZ) / 100.0, avgSlopeDeg, hasAimHit and "ДА" or "НЕТ"
+    )
+    notify(msg)
+    setHudFlash(msg, 4.5)
+end
+
+local function scanNativePropCatalog()
+    local _, pawn, world = getPlayerContext()
+    if not pawn or not world then
+        notify("Каталог пропов: игрок или мир не найдены.")
+        return
+    end
+    local pLoc = pawn:K2_GetActorLocation()
+    local smaCls = StaticFindObject("/Script/Engine.StaticMeshActor")
+    if not smaCls then
+        notify("StaticMeshActor не найден.")
+        return
+    end
+
+    local propPaths = {
+        { id = "CAR_RUST_A",        path = "/Game/PlayerBuildingSystemV2/islamMeshes/RustedMuscleCar/SM_Car_01Rusted.SM_Car_01Rusted" },
+        { id = "CAR_RUST_C",        path = "/Game/PlayerBuildingSystemV2/islamMeshes/RustedMuscleCar/SM_RustedCar_01c.SM_RustedCar_01c" },
+        { id = "CAR_RUST_E",        path = "/Game/PlayerBuildingSystemV2/islamMeshes/RustedMuscleCar/SM_RustedCar_01e.SM_RustedCar_01e" },
+        { id = "CAR_RUST_G",        path = "/Game/PlayerBuildingSystemV2/islamMeshes/RustedMuscleCar/SM_RustedCar_01g.SM_RustedCar_01g" },
+        { id = "CONT_GRAY",         path = "/Game/Hangar/Meshes/SM_container_gray.SM_container_gray" },
+        { id = "CONT_RED",          path = "/Game/Hangar/Meshes/SM_container_red.SM_container_red" },
+        { id = "CONT_GREEN",        path = "/Game/Hangar/Meshes/SM_container_green.SM_container_green" },
+        { id = "TANK_VERT",         path = "/Game/Hangar/Meshes/SM_tank_vertical.SM_tank_vertical" },
+        { id = "TANK_CONT",         path = "/Game/Hangar/Meshes/SM_tank_container.SM_tank_container" },
+        { id = "RUST_PIPE_4",       path = "/Game/Hangar/Meshes/SM_rusty_pipe_04.SM_rusty_pipe_04" },
+        { id = "RUST_PIPE_5",       path = "/Game/Hangar/Meshes/SM_rusty_pipe_05.SM_rusty_pipe_05" },
+        { id = "PALLET",            path = "/Game/Hangar/Meshes/SM_wooden_pallet_a.SM_wooden_pallet_a" },
+        { id = "BOARDS_PILE",       path = "/Game/Hangar/Meshes/SM_pile_of_boards.SM_pile_of_boards" },
+        { id = "DEBRIS_1",          path = "/Game/Hangar/Meshes/SM_debris_01.SM_debris_01" },
+        { id = "DEBRIS_2",          path = "/Game/Hangar/Meshes/SM_debris_02.SM_debris_02" },
+        { id = "TRASH_BOX",         path = "/Game/Hangar/Meshes/SM_trash_box_01.SM_trash_box_01" },
+        { id = "ELEC_POLE",         path = "/Game/Hangar/Meshes/SM_electric_pole_03.SM_electric_pole_03" },
+        { id = "RIG_HOUSE",         path = "/Game/Hangar/Meshes/SM_landRigHouse_01.SM_landRigHouse_01" },
+        { id = "FENCE_COMM",        path = "/Game/PlayerBuildingSystemV2/islamMeshes/Buildings/CommZoneFence/SM_CommZoneFence.SM_CommZoneFence" },
+        { id = "FENCE_BARB",        path = "/Game/ModularBarnPack/Meshes/Props/SM_BarbFenceStart_01.SM_BarbFenceStart_01" },
+        { id = "FENCE_WOOD_1",      path = "/Game/Barnyard_Vol3_Barn/Meshes/Fences/SM_WoodFence_1.SM_WoodFence_1" },
+        { id = "FENCE_WOOD_3",      path = "/Game/Barnyard_Vol3_Barn/Meshes/Fences/SM_WoodFence_3.SM_WoodFence_3" },
+        { id = "WOOD_PLAT",         path = "/Game/PlayerBuildingSystemV2/islamMeshes/Buildings/WoodPlatform/SM_WoodenPlatform.SM_WoodenPlatform" },
+        { id = "BARREL_GRP",        path = "/Game/Barnyard_Vol3_Barn/Meshes/Props/SM_Steel_Barrel_Group_1.SM_Steel_Barrel_Group_1" },
+        { id = "BARREL_STEEL_1",    path = "/Game/Barnyard_Vol3_Barn/Meshes/Props/SM_Steel_Barrel_1.SM_Steel_Barrel_1" },
+        { id = "BARREL_OIL",        path = "/Game/PlayerBuildingSystemV2/islamMeshes/OilBarrel/SM_OilBarrel.SM_OilBarrel" },
+        { id = "BARREL_WOOD",       path = "/Game/Barnyard_Vol3_Barn/Meshes/Props/SM_WoodBarrel_1.SM_WoodBarrel_1" },
+        { id = "CRATES_COV",        path = "/Game/Barnyard_Vol3_Barn/Meshes/Props/SM_Crates_Covered.SM_Crates_Covered" },
+        { id = "BOXES_COV",         path = "/Game/Barnyard_Vol3_Barn/Meshes/Props/SM_WoodBoxes_Covered.SM_WoodBoxes_Covered" },
+        { id = "WOOD_BOX_1",        path = "/Game/Barnyard_Vol3_Barn/Meshes/Props/SM_Wood_Box_1.SM_Wood_Box_1" },
+        { id = "WHEELBARROW",       path = "/Game/Barnyard_Vol3_Barn/Meshes/Props/SM_WheelBarrow.SM_WheelBarrow" },
+        { id = "MINE_CART",         path = "/Game/PlayerBuildingSystemV2/islamMeshes/WildWestBuildings/SM_Cart_01a.SM_Cart_01a" },
+        { id = "WATER_TANK",        path = "/Game/ModularBarnPack/Meshes/Structures/SM_MediumWaterTank_01.SM_MediumWaterTank_01" },
+        { id = "CABLE_DRUM",        path = "/Game/ModularBarnPack/Meshes/Props/SM_CableDrum_01.SM_CableDrum_01" },
+        { id = "LOG_PILE",          path = "/Game/Barnyard_Vol3_Barn/Meshes/Props/SM_Log_Pile_2.SM_Log_Pile_2" },
+        { id = "SACK",              path = "/Game/PlayerBuildingSystemV2/islamMeshes/WildWestBuildings/SM_Sack.SM_Sack" },
+        { id = "SHOVEL",            path = "/Game/PlayerBuildingSystemV2/islamMeshes/Showel/SM_Shovel.SM_Shovel" },
+        { id = "WALL_LAMP",         path = "/Game/PlayerBuildingSystemV2/islamMeshes/Other/SM_WallLamp.SM_WallLamp" },
+        { id = "BARN_LAMP",         path = "/Game/Barnyard_Vol3_Barn/Meshes/FacadeProps/SM_Lamp_1.SM_Lamp_1" },
+        { id = "AMMO_CRATE",        path = "/Game/Megascans/3D_Assets/Wooden_Ammo_Crate_udyrecgfa/S_Wooden_Ammo_Crate_udyrecgfa_lod3_Var1.S_Wooden_Ammo_Crate_udyrecgfa_lod3_Var1" },
+        { id = "PLASTIC_CONT",      path = "/Game/Megascans/3D_Assets/Plastic_Container_tl1qfjnfa/S_Plastic_Container_tl1qfjnfa_lod0.S_Plastic_Container_tl1qfjnfa_lod0" },
+        { id = "OLD_BEAM",          path = "/Game/Megascans/3D_Assets/Old_Wooden_Beam_vkbfadf/S_Old_Wooden_Beam_vkbfadf_lod3_Var1.S_Old_Wooden_Beam_vkbfadf_lod3_Var1" },
+        { id = "ROCK_GROUND",       path = "/Game/Megascans/3D_Assets/Eroded_Rocky_Ground_wgqread/S_Eroded_Rocky_Ground_wgqread_lod3_Var1.S_Eroded_Rocky_Ground_wgqread_lod3_Var1" },
+        { id = "BOULDER_03",        path = "/Game/Forest/Content/Rocks/Boulder/SM_Boulder03.SM_Boulder03" },
+        { id = "BOULDER_05",        path = "/Game/Forest/Content/Rocks/Boulder/SM_Boulder05.SM_Boulder05" },
+        { id = "BOULDER_07",        path = "/Game/Forest/Content/Rocks/Boulder/SM_Boulder07.SM_Boulder07" },
+        { id = "STONES_1",          path = "/Game/ShrublandEnv/Meshes/SM_Stones_1.SM_Stones_1" },
+        { id = "STONES_2",          path = "/Game/ShrublandEnv/Meshes/SM_Stones_2.SM_Stones_2" },
+    }
+
+    local entries = {}
+    local okCount = 0
+    for _, item in ipairs(propPaths) do
+        local sm = loadAssetBlocking(item.path)
+        if sm and sm:IsValid() then
+            local okA, actor = pcall(function()
+                return world:SpawnActor(smaCls, { X = pLoc.X, Y = pLoc.Y, Z = pLoc.Z + 3500.0 }, { Pitch = 0, Yaw = 0, Roll = 0 })
+            end)
+            if okA and actor and actor:IsValid() then
+                local sx, sy, sz, minZ, maxZ, nMats = 0, 0, 0, 0, 0, 1
+                pcall(function()
+                    local comp = actor.StaticMeshComponent
+                    if comp and comp:IsValid() then
+                        comp:SetMobility(2)
+                        comp:SetStaticMesh(sm)
+                        comp:SetCollisionProfileName(FName("NoCollision"), false)
+                        nMats = comp:GetNumMaterials() or 1
+                        local mn, mx = {}, {}
+                        local rA, rB = comp:GetLocalBounds(mn, mx)
+                        local lo = (mn and mn.X ~= nil) and mn or rA
+                        local hi = (mx and mx.X ~= nil) and mx or rB
+                        if lo and hi and lo.X ~= nil and hi.X ~= nil then
+                            sx = math.abs(hi.X - lo.X)
+                            sy = math.abs(hi.Y - lo.Y)
+                            sz = math.abs(hi.Z - lo.Z)
+                            minZ = lo.Z
+                            maxZ = hi.Z
+                        else
+                            local _, ext = getActorBoundsSafe(actor)
+                            if ext then
+                                sx = (ext.X or 0) * 2.0
+                                sy = (ext.Y or 0) * 2.0
+                                sz = (ext.Z or 0) * 2.0
+                                minZ = -(ext.Z or 0)
+                                maxZ = (ext.Z or 0)
+                            end
+                        end
+                    end
+                end)
+                pcall(function() actor:K2_DestroyActor() end)
+                okCount = okCount + 1
+                entries[#entries + 1] = string.format(
+                    '  "%s": {"path": "%s", "sizeX": %.1f, "sizeY": %.1f, "sizeZ": %.1f, "minZ": %.1f, "maxZ": %.1f, "mats": %d}',
+                    item.id, item.path, sx, sy, sz, minZ, maxZ, nMats
+                )
+            end
+        end
+    end
+
+    local f = io.open(AUTO_CATALOG_FILE, "w")
+    if f then
+        f:write("{\n" .. table.concat(entries, ",\n") .. "\n}\n")
+        f:close()
+        local msg = string.format("Каталог пропов снят: %d/%d мешей -> ranch_automation_prop_catalog.json", okCount, #propPaths)
+        notify(msg)
+        setHudFlash(msg, 4.5)
+    else
+        notify("Ошибка записи ranch_automation_prop_catalog.json")
+    end
+end
+
+local function reloadAutoSite()
+    local f = io.open(AUTO_RELOAD_FLAG, "w")
+    if f then
+        f:write("nearest\n")
+        f:close()
+        local msg = "Hot-Reload: пересборка ближайшей локации..."
+        notify(msg)
+        setHudFlash(msg, 3.0)
+    else
+        notify("Ошибка записи ranch_automation_reload.flag")
+    end
 end
 
 local function saveCustomWaypoint(slotId)
@@ -1042,6 +1797,10 @@ local function inspectTarget(writeLog)
 end
 
 local function updateHudLive()
+    if state.hideHud then
+        ui.updateHud("", "", false)
+        return
+    end
     local badges = {}
     if state.eraserMode then badges[#badges + 1] = "[ЛАСТИК: F2]" end
     if state.freeBuild  then badges[#badges + 1] = "[БЕСПЛ. СТРОЙКА]" end
@@ -1049,6 +1808,7 @@ local function updateHudLive()
     if state.flyMode    then badges[#badges + 1] = "[ПОЛЁТ: Space↑ Ctrl↓ F4]" end
     if state.godMode    then badges[#badges + 1] = "[GOD]" end
     if state.infAmmo    then badges[#badges + 1] = "[БЕСК. ПАТРОНЫ]" end
+    if state.invisible  then badges[#badges + 1] = "[НЕВИДИМОСТЬ]" end
     if math.abs(state.timeScale - 1.0) > 0.05 then
         badges[#badges + 1] = string.format("[TIME %.1fx]", state.timeScale)
     end
@@ -1116,6 +1876,7 @@ ui.init(catalog, {
     getUndoCount         = function() return #undoStack end,
     cleanupLooseItems    = cleanupLooseItems,
     spawnItem            = spawnItem,
+    spawnAutoModItem     = spawnAutoModItem,
     addMoney             = addMoney,
     setTimeOfDay         = setTimeOfDay,
     skipDay              = skipDay,
@@ -1124,10 +1885,16 @@ ui.init(catalog, {
     toggleFly            = toggleFly,
     toggleGod            = toggleGod,
     toggleInfAmmo        = toggleInfAmmo,
+    toggleInvisible      = toggleInvisible,
+    toggleHideHud        = function() toggleHideHud(false) end,
     setSpeedMult         = setSpeedMult,
     teleportToCrosshair  = teleportToCrosshair,
-    teleportLandmark     = teleportLandmark,
-    saveCustomWaypoint   = saveCustomWaypoint,
+    teleportLandmark      = teleportLandmark,
+    teleportAutoLocation  = teleportAutoLocation,
+    scanAutoSite          = scanAutoSite,
+    scanNativePropCatalog = scanNativePropCatalog,
+    reloadAutoSite        = reloadAutoSite,
+    saveCustomWaypoint    = saveCustomWaypoint,
     loadCustomWaypoint   = loadCustomWaypoint,
     refuelNearestVehicle = refuelNearestVehicle,
     toggleHudInspector   = function()
@@ -1138,8 +1905,7 @@ ui.init(catalog, {
 })
 
 local function bindKey(keyCode, fieldName)
-    local registerKey = RegisterKeyBindAsync or RegisterKeyBind
-    registerKey(keyCode, function()
+    RegisterKeyBind(keyCode, function()
         local now = os.clock()
         if (now - (lastKeyAt[fieldName] or 0)) < 0.25 then return end
         lastKeyAt[fieldName] = now
@@ -1152,10 +1918,12 @@ bindKey(config.KeyEraseTarget,   "erase")
 bindKey(config.KeyInstantBuild,  "buildAim")
 bindKey(config.KeyToggleFly,     "toggleFly")
 bindKey(config.KeyInspectTarget, "inspect")
+if config.KeyHideHud then
+    bindKey(config.KeyHideHud,   "toggleHideHud")
+end
 
 if Key and Key.Z and ModifierKey and ModifierKey.CONTROL then
-    local registerKey = RegisterKeyBindAsync or RegisterKeyBind
-    registerKey(Key.Z, { ModifierKey.CONTROL }, function()
+    RegisterKeyBind(Key.Z, { ModifierKey.CONTROL }, function()
         local now = os.clock()
         if (now - (lastKeyAt["undo"] or 0)) < 0.25 then return end
         lastKeyAt["undo"] = now
@@ -1164,8 +1932,7 @@ if Key and Key.Z and ModifierKey and ModifierKey.CONTROL then
 end
 
 do
-    local registerKey = RegisterKeyBindAsync or RegisterKeyBind
-    registerKey(Key.ESCAPE, function()
+    RegisterKeyBind(Key.ESCAPE, function()
         if not ui.isMenuOpen() then return end
         local now = os.clock()
         if (now - (lastKeyAt["escClose"] or 0)) < 0.20 then return end
@@ -1176,124 +1943,152 @@ end
 
 log("v1.3 loaded! Press F1 in-game to open RanchDevTools menu.")
 
--- Main lightweight async loop (polls buttons at ~20ms when menu open, updates HUD/movement/fly)
-LoopAsync(20, function()
-    if tickInFlight then return false end
+-- Main single-threaded Game-Thread tick (eliminates concurrent Lua VM access)
+local function runDevToolsTick()
+    if tickInFlight then return end
     local needWork = pending.toggleMenu or pending.escClose or pending.restoreInput
                      or pending.erase or pending.undo or pending.buildAim or pending.toggleFly or pending.inspect
+                     or pending.toggleHideHud
                      or (hudFlashText ~= "")
                      or ui.isMenuOpen() or (#pendingAutoBuilds > 0) or state.flyMode or state.freeBuild
-                     or state.godMode or state.infAmmo or (state.speedMult > 1.05) or state.eraserMode
+                     or state.godMode or state.infAmmo or state.invisible or state.hideHud
+                     or (state.speedMult > 1.05) or state.eraserMode
                      or state.hudInspector or (not autoBuildHooked)
 
     if not needWork then
         lastFlyTickAt = nil
-        return false
+        return
     end
 
     tickInFlight = true
-    ExecuteInGameThread(function()
-        pcall(function()
-            tryRegisterAutoBuildHook()
-            local pc, pawn, world = getPlayerContext()
-            if not pc or not world then return end
+    pcall(function()
+        tryRegisterAutoBuildHook()
+        local pc, pawn, world = getPlayerContext()
+        if not pc or not world then return end
 
-            if pending.toggleMenu then
-                pending.toggleMenu = false
-                ui.toggleMenu(pc, world)
-            end
-            if pending.escClose then
-                pending.escClose = false
-                if ui.isMenuOpen() then
-                    ui.setMenuOpen(pc, world, false, true)
-                end
-            end
-            if pending.restoreInput then
-                pending.restoreInput = false
-                ui.setMenuOpen(pc, world, false, false)
-                ui.restoreGameInput(pc, world)
-                notify("Фокус и управление игрой восстановлены.")
-            end
-
+        if pending.toggleMenu then
+            pending.toggleMenu = false
+            ui.toggleMenu(pc, world)
+        end
+        if pending.escClose then
+            pending.escClose = false
             if ui.isMenuOpen() then
-                ui.pollButtons()
+                ui.setMenuOpen(pc, world, false, true)
             end
+        end
+        if pending.restoreInput then
+            pending.restoreInput = false
+            ui.setMenuOpen(pc, world, false, false)
+            ui.restoreGameInput(pc, world)
+            notify("Фокус и управление игрой восстановлены.")
+        end
 
-            if pending.erase then
-                pending.erase = false
-                eraseTarget(false)
-            end
-            if pending.undo then
-                pending.undo = false
-                undoLastErase()
-            end
-            if pending.buildAim then
-                pending.buildAim = false
-                instantBuildCrosshair()
-            end
-            if pending.toggleFly then
-                pending.toggleFly = false
-                toggleFly()
-            end
-            if pending.inspect then
-                pending.inspect = false
-                inspectTarget(true)
-            end
+        if ui.isMenuOpen() then
+            ui.pollButtons()
+        end
 
-            -- Process queued auto-builds (only non-preview real placed blueprints)
-            local now = os.clock()
-            if #pendingAutoBuilds > 0 then
-                local keep = {}
-                for i = 1, #pendingAutoBuilds do
-                    local item = pendingAutoBuilds[i]
-                    if now >= item.runAt then
-                        if item.actor and item.actor:IsValid() and not isPreviewBuildPart(item.actor, pawn) then
-                            local okD, dest = pcall(function() return item.actor:IsActorBeingDestroyed() end)
-                            if not (okD and dest) then
-                                pcall(function() item.actor:Build() end)
-                            end
+        if pending.erase then
+            pending.erase = false
+            eraseTarget(false)
+        end
+        if pending.undo then
+            pending.undo = false
+            undoLastErase()
+        end
+        if pending.buildAim then
+            pending.buildAim = false
+            instantBuildCrosshair()
+        end
+        if pending.toggleFly then
+            pending.toggleFly = false
+            toggleFly()
+        end
+        if pending.inspect then
+            pending.inspect = false
+            inspectTarget(true)
+        end
+        if pending.toggleHideHud then
+            pending.toggleHideHud = false
+            toggleHideHud(true)
+        end
+
+        -- Process queued auto-builds (only non-preview real placed blueprints)
+        local now = os.clock()
+        if #pendingAutoBuilds > 0 then
+            local keep = {}
+            for i = 1, #pendingAutoBuilds do
+                local item = pendingAutoBuilds[i]
+                if now >= item.runAt then
+                    if item.actor and item.actor:IsValid() and not isPreviewBuildPart(item.actor, pawn) then
+                        local okD, dest = pcall(function() return item.actor:IsActorBeingDestroyed() end)
+                        if not (okD and dest) then
+                            pcall(function() item.actor:Build() end)
                         end
-                        if item.addr then autoBuildQueuedAddrs[item.addr] = nil end
-                    else
-                        keep[#keep + 1] = item
                     end
+                    if item.addr then autoBuildQueuedAddrs[item.addr] = nil end
+                else
+                    keep[#keep + 1] = item
                 end
-                pendingAutoBuilds = keep
             end
+            pendingAutoBuilds = keep
+        end
 
-            local dt = lastFlyTickAt and math.min(0.08, math.max(0.001, now - lastFlyTickAt)) or 0.02
-            lastFlyTickAt = now
+        local dt = lastFlyTickAt and math.min(0.08, math.max(0.001, now - lastFlyTickAt)) or 0.02
+        lastFlyTickAt = now
 
-            -- Keep movement / freeBuild / god / infAmmo enforced while toggled ON
-            if pawn and isMainCharacter(pawn) then
-                if state.freeBuild then applyFreeBuildToPawn(pawn) end
-                if state.flyMode or state.speedMult > 1.05 then applyMovement(pc, pawn, dt) end
-                if state.godMode then
-                    pcall(function() pawn.CanTakeDamage = false end)
-                end
-                if state.infAmmo and (now - lastAmmoCheck) > 0.25 then
-                    lastAmmoCheck = now
-                    pcall(function()
-                        for _, prop in ipairs({ "MagnumRef", "RifleRef" }) do
-                            local gun = pawn[prop]
-                            if gun and gun:IsValid() then
-                                local maxB = gun.MaxBullets or 6
-                                if (gun.CurrentBullets or 0) < maxB then
-                                    gun.CurrentBullets = maxB
-                                end
+        -- Keep movement / freeBuild / god / infAmmo enforced while toggled ON
+        if pawn and isMainCharacter(pawn) then
+            if state.freeBuild then applyFreeBuildToPawn(pawn) end
+            if state.flyMode or state.speedMult > 1.05 then applyMovement(pc, pawn, dt) end
+            if state.godMode then
+                pcall(function() pawn.CanTakeDamage = false end)
+            end
+            if state.invisible and (now - lastVisCheck) > 0.25 then
+                lastVisCheck = now
+                applyInvisibleToPawn(pawn, true)
+            end
+            if state.infAmmo and (now - lastAmmoCheck) > 0.25 then
+                lastAmmoCheck = now
+                pcall(function()
+                    for _, prop in ipairs({ "MagnumRef", "RifleRef" }) do
+                        local gun = pawn[prop]
+                        if gun and gun:IsValid() then
+                            local maxB = gun.MaxBullets or 6
+                            if (gun.CurrentBullets or 0) < maxB then
+                                gun.CurrentBullets = maxB
                             end
                         end
-                    end)
-                end
+                    end
+                end)
             end
+        end
 
-            if (now - lastHudCheck) >= 0.15 then
-                lastHudCheck = now
-                updateHudLive()
-            end
-        end)
-        tickInFlight = false
+        if state.hideHud and (now - lastHideHudCheck) > 0.25 then
+            lastHideHudCheck = now
+            applyHideHud(pc, world)
+        end
+
+        if (now - lastHudCheck) >= 0.15 then
+            lastHudCheck = now
+            updateHudLive()
+        end
     end)
+    tickInFlight = false
+end
 
-    return false
-end)
+if LoopInGameThreadWithDelay then
+    LoopInGameThreadWithDelay(25, function()
+        runDevToolsTick()
+        return false
+    end)
+else
+    local function scheduleNextDevTick()
+        ExecuteWithDelay(25, function()
+            ExecuteInGameThread(function()
+                runDevToolsTick()
+                scheduleNextDevTick()
+            end)
+        end)
+    end
+    scheduleNextDevTick()
+end

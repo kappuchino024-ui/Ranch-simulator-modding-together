@@ -185,6 +185,7 @@ local spawnerRowButtons = {} -- [1..10] -> { btn, txt }
 local spawnerSearchText = ""
 local spawnerCategory = "All"
 local spawnerQty = 1
+local modSpawnQty = 1
 local spawnerPage = 1
 local filteredCatalog = {}
 local fullCatalog = {}
@@ -401,26 +402,28 @@ local function makeDividerLine(tree, parentVBox, col, thickness, padBottom)
     end
 end
 
-local function makeSection(tree, parentVBox, title)
-    local card = makeCard(tree, 12)
+local function makeSection(tree, parentVBox, title, compact)
+    local card = makeCard(tree, compact and 8 or 12)
     local col = makeCol(tree)
     card:AddChild(col)
-    local hdr = makeText(tree, title, 14, COL.TEXT_SECTION, false)
-    addVChild(col, hdr, 6, 0)
-    makeDividerLine(tree, col, COL.BORDER_CARD, 1.0, 10)
-    addVChild(parentVBox, card, 12, 0)
+    local hdr = makeText(tree, title, compact and 13 or 14, COL.TEXT_SECTION, false)
+    addVChild(col, hdr, compact and 4 or 6, 0)
+    makeDividerLine(tree, col, COL.BORDER_CARD, 1.0, compact and 6 or 10)
+    addVChild(parentVBox, card, compact and 8 or 12, 0)
     return col
 end
 
-local function makeToggleRow(tree, parentVBox, labelA, onA, varA, txtA, labelB, onB, varB, txtB)
+local function makeToggleRow(tree, parentVBox, labelA, onA, varA, txtA, labelB, onB, varB, txtB, compact)
     local row = makeRow(tree)
-    local b1 = makeButton(tree, labelA, 13, onA, varA, txtA)
+    local fSize = compact and 12 or 13
+    local isCompact = (compact == true)
+    local b1 = makeButton(tree, labelA, fSize, onA, varA, txtA, isCompact)
     addHChild(row, b1, labelB and 8 or 0, 1.0)
     if labelB then
-        local b2 = makeButton(tree, labelB, 13, onB, varB, txtB)
+        local b2 = makeButton(tree, labelB, fSize, onB, varB, txtB, isCompact)
         addHChild(row, b2, 0, 1.0)
     end
-    addVChild(parentVBox, row, 8, 0)
+    addVChild(parentVBox, row, compact and 5 or 8, 0)
 end
 
 local function selectTab(idx)
@@ -576,7 +579,7 @@ local function buildMenuTree(widget)
         pcall(function()
             panelSlot:SetAnchors({ Minimum = { X = 0.5, Y = 0.5 }, Maximum = { X = 0.5, Y = 0.5 } })
             panelSlot:SetAlignment({ X = 0.5, Y = 0.5 })
-            panelSlot:SetSize({ X = 940, Y = 640 })
+            panelSlot:SetSize({ X = 940, Y = 720 })
             panelSlot:SetPosition({ X = 0, Y = 0 })
             panelSlot:SetZOrder(1)
         end)
@@ -623,6 +626,7 @@ local function buildMenuTree(widget)
         "4. Мир и Время",
         "5. Игрок",
         "6. Инспектор",
+        "7. Моды",
     }
     tabEntries = {}
     for idx, tName in ipairs(tabNames) do
@@ -882,7 +886,7 @@ local function buildMenuTree(widget)
     -- TAB 5: Player & Teleports
     do
         local p = createTabPanel(5)
-        local s1 = makeSection(tree, p, "Режимы игрока")
+        local s1 = makeSection(tree, p, "Режимы игрока", true)
         makeToggleRow(tree, s1,
             "Полёт / NoClip (F4)",
             function() handlers.toggleFly() end,
@@ -891,7 +895,8 @@ local function buildMenuTree(widget)
             "Бессмертие (GodMode)",
             function() handlers.toggleGod() end,
             function() return handlers.getState().godMode and "active" or "default" end,
-            function() return "Бессмертие: " .. (handlers.getState().godMode and "ВКЛ" or "ВЫКЛ") end
+            function() return "Бессмертие: " .. (handlers.getState().godMode and "ВКЛ" or "ВЫКЛ") end,
+            true
         )
         makeToggleRow(tree, s1,
             "Беск. патроны",
@@ -901,25 +906,37 @@ local function buildMenuTree(widget)
             "Заправить ближ. авто",
             function() handlers.refuelNearestVehicle() end,
             "outline",
-            nil
+            nil,
+            true
+        )
+        makeToggleRow(tree, s1,
+            "Невидимость персонажа",
+            function() handlers.toggleInvisible() end,
+            function() return handlers.getState().invisible and "active" or "default" end,
+            function() return "Невидимость: " .. (handlers.getState().invisible and "ВКЛ" or "ВЫКЛ") end,
+            "Скрыть весь UI (F6)",
+            function() handlers.toggleHideHud() end,
+            function() return handlers.getState().hideHud and "active" or "default" end,
+            function() return "Скрыть весь UI (F6): " .. (handlers.getState().hideHud and "ВКЛ" or "ВЫКЛ") end,
+            true
         )
 
         local spdRow = makeRow(tree)
-        for _, sp in ipairs({ 1.0, 2.0, 4.0 }) do
-            local b = makeButton(tree, "Скорость " .. sp .. "x", 12, function()
+        for _, sp in ipairs({ 1.0, 5.0, 10.0 }) do
+            local b = makeButton(tree, "Скорость " .. string.format("%gx", sp), 12, function()
                 handlers.setSpeedMult(sp)
             end, function()
                 return (math.abs(handlers.getState().speedMult - sp) < 0.05) and "active" or "default"
-            end)
+            end, nil, true)
             addHChild(spdRow, b, 8, 1.0)
         end
         local tpAim = makeButton(tree, "ТП к прицелу", 12, function()
             handlers.teleportToCrosshair()
-        end, "outline")
+        end, "outline", nil, true)
         addHChild(spdRow, tpAim, 0, 1.0)
         addVChild(s1, spdRow, 0, 0)
 
-        local s2 = makeSection(tree, p, "Быстрые телепорты (локации)")
+        local s2 = makeSection(tree, p, "Быстрые телепорты (локации)", true)
         local wpRow = makeRow(tree)
         local places = {
             { id = "ranch",    lbl = "Ранчо" },
@@ -934,20 +951,62 @@ local function buildMenuTree(widget)
             end, "default", nil, true)
             addHChild(wpRow, b, (idx < #places) and 6 or 0, 1.0)
         end
-        addVChild(s2, wpRow, 8, 0)
+        addVChild(s2, wpRow, 5, 0)
 
         local custRow = makeRow(tree)
         for _, slotId in ipairs({ 1, 2 }) do
             local sb = makeButton(tree, "Сохр. Точку " .. slotId, 11, function()
                 handlers.saveCustomWaypoint(slotId)
-            end, "outline")
+            end, "outline", nil, true)
             addHChild(custRow, sb, 8, 1.0)
             local tb = makeButton(tree, "ТП Точка " .. slotId, 11, function()
                 handlers.loadCustomWaypoint(slotId)
-            end, "default")
+            end, "default", nil, true)
             addHChild(custRow, tb, (slotId < 2) and 8 or 0, 1.0)
         end
-        addVChild(s2, custRow, 0, 0)
+        addVChild(s2, custRow, 5, 0)
+
+        local autoRow = makeRow(tree)
+        local autoPlaces = {
+            { id = "scrapyard", lbl = "ТП: Свалка" },
+            { id = "quarry",    lbl = "ТП: Карьер" },
+            { id = "saltflat",  lbl = "ТП: Отмель" },
+            { id = "mine",      lbl = "ТП: Шахта" },
+        }
+        for idx, ap in ipairs(autoPlaces) do
+            local ab = makeButton(tree, ap.lbl, 11, function()
+                handlers.teleportAutoLocation(ap.id, ap.lbl)
+            end, "outline", nil, true)
+            addHChild(autoRow, ab, (idx < #autoPlaces) and 6 or 0, 1.0)
+        end
+        addVChild(s2, autoRow, 0, 0)
+
+        local s3 = makeSection(tree, p, "Сканер локаций (RanchAutomation)", true)
+        local scanRow = makeRow(tree)
+        local scanPlaces = {
+            { id = "scrapyard", lbl = "Скан: Свалка" },
+            { id = "quarry",    lbl = "Скан: Карьер" },
+            { id = "saltflat",  lbl = "Скан: Отмель" },
+            { id = "mine",      lbl = "Скан: Шахта" },
+        }
+        for idx, sp in ipairs(scanPlaces) do
+            local sb = makeButton(tree, sp.lbl, 11, function()
+                if handlers.scanAutoSite then handlers.scanAutoSite(sp.id, sp.lbl) end
+            end, "outline", nil, true)
+            addHChild(scanRow, sb, (idx < #scanPlaces) and 6 or 0, 1.0)
+        end
+        addVChild(s3, scanRow, 5, 0)
+
+        local toolsRow = makeRow(tree)
+        local catBtn = makeButton(tree, "Снять каталог пропов (1 раз)", 11, function()
+            if handlers.scanNativePropCatalog then handlers.scanNativePropCatalog() end
+        end, "active", nil, true)
+        addHChild(toolsRow, catBtn, 6, 1.0)
+        local reloadBtn = makeButton(tree, "Hot-Reload ближайшей локации", 11, function()
+            if handlers.reloadAutoSite then handlers.reloadAutoSite() end
+        end, "active", nil, true)
+        addHChild(toolsRow, reloadBtn, 0, 1.0)
+        addVChild(s3, toolsRow, 0, 0)
     end
 
     -- TAB 6: Inspector & Hotkeys
@@ -974,10 +1033,92 @@ local function buildMenuTree(widget)
             "Ctrl + Z — Откатить последнее удаление Ластика (до 25 объектов)\n" ..
             "F3 — Мгновенно достроить чертёж под прицелом\n" ..
             "F4 — Вкл / выкл Полёт (Space вверх, Left Ctrl вниз, Shift ускорение ×2)\n" ..
-            "F5 — Инспектировать объект + записать в inspector_log.txt",
+            "F5 — Инспектировать объект + записать в inspector_log.txt\n" ..
+            "F6 — Скрыть / вернуть весь игровой интерфейс (HUD)",
             12, COL.TEXT_MUTED, true
         )
         addVChild(s2, keysTxt, 2, 0)
+    end
+
+    -- TAB 7: Mod Items & Veins Spawner (RanchAutomation)
+    do
+        local p = createTabPanel(7)
+        local topRow = makeRow(tree)
+        for idx, q in ipairs({ 1, 3, 5, 10 }) do
+            local qb = makeButton(tree, "×" .. q, 12, function()
+                modSpawnQty = q
+                M.refreshVisuals()
+            end, function()
+                return (modSpawnQty == q) and "active" or "default"
+            end, nil, true)
+            addHChild(topRow, qb, 5, 0)
+        end
+        local crateB = makeButton(tree, "Ящик для руды", 11, function()
+            if handlers.spawnAutoModItem then
+                handlers.spawnAutoModItem("crate", "ore_crate", 1, "Ящик для руды")
+            end
+        end, "outline", nil, true)
+        addHChild(topRow, crateB, 6, 1.0)
+        for tIdx, tierId in ipairs({ 1, 2, 3 }) do
+            local tb = makeButton(tree, "Кирка Т" .. tierId, 11, function()
+                if handlers.spawnAutoModItem then
+                    handlers.spawnAutoModItem("tier", tostring(tierId), 1, "Кирка Тир " .. tierId)
+                end
+            end, "outline", nil, true)
+            addHChild(topRow, tb, (tIdx < 3) and 5 or 0, 0)
+        end
+        addVChild(p, topRow, 8, 0)
+
+        local modResGrid = {
+            {
+                { id = "scrap_metal",   lbl = "Металлолом",     t = 0 },
+                { id = "cheap_plastic", lbl = "Дешёвый пластик", t = 0 },
+                { id = "old_parts",     lbl = "Старые запчасти", t = 0 },
+            },
+            {
+                { id = "iron_ore",      lbl = "Железная руда",  t = 1 },
+                { id = "coal",          lbl = "Уголь",          t = 1 },
+                { id = "limestone",     lbl = "Известняк",      t = 1 },
+            },
+            {
+                { id = "silica_sand",   lbl = "Кварц. песок",   t = 1 },
+                { id = "mineral_salt",  lbl = "Минер. соль",    t = 1 },
+                { id = "copper_ore",    lbl = "Медная руда",    t = 2 },
+            },
+            {
+                { id = "sulfur",        lbl = "Сера",           t = 2 },
+                { id = "quartz",        lbl = "Кварц",          t = 3 },
+                { id = "lithium_ore",   lbl = "Литиевая руда",  t = 3 },
+            },
+        }
+
+        local s1 = makeSection(tree, p, "Спавн ресурсов в руки / на землю (кол-во сверху)", true)
+        for rIdx, rowList in ipairs(modResGrid) do
+            local row = makeRow(tree)
+            for cIdx, res in ipairs(rowList) do
+                local rb = makeButton(tree, res.lbl, 11, function()
+                    if handlers.spawnAutoModItem then
+                        handlers.spawnAutoModItem("chunk", res.id, modSpawnQty, res.lbl)
+                    end
+                end, "default", nil, true)
+                addHChild(row, rb, (cIdx < #rowList) and 6 or 0, 1.0)
+            end
+            addVChild(s1, row, (rIdx < #modResGrid) and 5 or 0, 0)
+        end
+
+        local s2 = makeSection(tree, p, "Спавн жил ресурсов (по прицелу / перед собой)", true)
+        for rIdx, rowList in ipairs(modResGrid) do
+            local row = makeRow(tree)
+            for cIdx, res in ipairs(rowList) do
+                local vb = makeButton(tree, string.format("%s (Т%d)", res.lbl, res.t), 11, function()
+                    if handlers.spawnAutoModItem then
+                        handlers.spawnAutoModItem("vein", res.id, 1, res.lbl)
+                    end
+                end, "outline", nil, true)
+                addHChild(row, vb, (cIdx < #rowList) and 6 or 0, 1.0)
+            end
+            addVChild(s2, row, (rIdx < #modResGrid) and 5 or 0, 0)
+        end
     end
 
     -- 3. Bottom Toast Bar
@@ -1224,6 +1365,10 @@ function M.pollButtons()
             e.wasPressed = isDown
         end
     end
+end
+
+function M.getOwnWidgets()
+    return menuWidget, hudWidget
 end
 
 return M

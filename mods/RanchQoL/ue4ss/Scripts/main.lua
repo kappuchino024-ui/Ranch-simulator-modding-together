@@ -49,6 +49,46 @@ local function log(msg)
     end
 end
 
+local function delayOnGameThread(ms, fn)
+    if ExecuteInGameThreadWithDelay then
+        ExecuteInGameThreadWithDelay(ms, function()
+            pcall(fn)
+        end)
+    elseif ExecuteWithDelay then
+        ExecuteWithDelay(ms, function()
+            ExecuteInGameThread(function()
+                pcall(fn)
+            end)
+        end)
+    else
+        pcall(fn)
+    end
+end
+
+local function loopOnGameThread(ms, fn)
+    if LoopInGameThreadWithDelay then
+        LoopInGameThreadWithDelay(ms, function()
+            local ok, res = pcall(fn)
+            if ok and res == true then
+                return true
+            end
+            return false
+        end)
+    elseif ExecuteWithDelay then
+        local function scheduleNext()
+            ExecuteWithDelay(ms, function()
+                ExecuteInGameThread(function()
+                    local ok, res = pcall(fn)
+                    if not (ok and res == true) then
+                        scheduleNext()
+                    end
+                end)
+            end)
+        end
+        scheduleNext()
+    end
+end
+
 local function isCDO(actor)
     if not actor or not actor:IsValid() then return true end
     local full = actor:GetFullName()
@@ -378,10 +418,8 @@ local function tryRegisterShopHooks()
             function(selfParam)
                 local shop = selfParam:get()
                 if not shop or not shop:IsValid() then return end
-                ExecuteWithDelay(60, function()
-                    ExecuteInGameThread(function()
-                        injectMultiSawIntoShop(shop)
-                    end)
+                delayOnGameThread(60, function()
+                    injectMultiSawIntoShop(shop)
                 end)
             end)
     end)
@@ -391,10 +429,8 @@ local function tryRegisterShopHooks()
             function(selfParam)
                 local shop = selfParam:get()
                 if not shop or not shop:IsValid() then return end
-                ExecuteWithDelay(40, function()
-                    ExecuteInGameThread(function()
-                        injectMultiSawIntoShop(shop)
-                    end)
+                delayOnGameThread(40, function()
+                    injectMultiSawIntoShop(shop)
                 end)
             end)
     end)
@@ -428,16 +464,14 @@ local function tryRegisterShopHooks()
                     -- Scan at 150ms, 600ms, 1400ms, 2500ms for the freshly spawned unplaced box near shop!
                     local remaining = count
                     for _, delayMs in ipairs({ 150, 600, 1400, 2500 }) do
-                        ExecuteWithDelay(delayMs, function()
-                            ExecuteInGameThread(function()
-                                if remaining > 0 then
-                                    local got = claimNearestBoughtMultiSaw(shop, remaining)
-                                    remaining = remaining - got
-                                    if got > 0 then
-                                        pendingShopMultiSaws = math.max(0, pendingShopMultiSaws - got)
-                                    end
+                        delayOnGameThread(delayMs, function()
+                            if remaining > 0 then
+                                local got = claimNearestBoughtMultiSaw(shop, remaining)
+                                remaining = remaining - got
+                                if got > 0 then
+                                    pendingShopMultiSaws = math.max(0, pendingShopMultiSaws - got)
                                 end
-                            end)
+                            end
                         end)
                     end
                 end
@@ -734,17 +768,15 @@ local function dropAllExtraCarryLogs(refActor)
                 end
             end)
             local logToRestore = extra
-            ExecuteWithDelay(700, function()
-                ExecuteInGameThread(function()
-                    if logToRestore and logToRestore:IsValid() then
-                        pcall(function()
-                            local em = logToRestore.mainmesh
-                            if em and em:IsValid() then
-                                em:SetCollisionResponseToChannel(ECC_WORLD_DYNAMIC, 2) -- Block
-                            end
-                        end)
-                    end
-                end)
+            delayOnGameThread(700, function()
+                if logToRestore and logToRestore:IsValid() then
+                    pcall(function()
+                        local em = logToRestore.mainmesh
+                        if em and em:IsValid() then
+                            em:SetCollisionResponseToChannel(ECC_WORLD_DYNAMIC, 2) -- Block
+                        end
+                    end)
+                end
             end)
         end
     end
@@ -791,12 +823,10 @@ local function promoteNextExtraToPrimary(charRef)
     pcall(function() nextLog:pickup(charRef, nextLog.mainmesh) end)
     carryPrimary = nextLog
 
-    ExecuteWithDelay(110, function()
-        ExecuteInGameThread(function()
-            if carryPrimary and carryPrimary:IsValid() then
-                reattachBundleToPrimary(carryPrimary)
-            end
-        end)
+    delayOnGameThread(110, function()
+        if carryPrimary and carryPrimary:IsValid() then
+            reattachBundleToPrimary(carryPrimary)
+        end
     end)
 end
 
@@ -1139,10 +1169,8 @@ local function insertLogIntoExtraSlot(saw, slotIdx, charRef, heldPrimaryLog)
         pcall(function() extraFromBundle:SetActorHiddenInGame(true) end)
         pcall(function() extraFromBundle:SetActorEnableCollision(false) end)
         local toDel = extraFromBundle
-        ExecuteWithDelay(200, function()
-            ExecuteInGameThread(function()
-                if toDel and toDel:IsValid() then pcall(function() toDel:K2_DestroyActor() end) end
-            end)
+        delayOnGameThread(200, function()
+            if toDel and toDel:IsValid() then pcall(function() toDel:K2_DestroyActor() end) end
         end)
         consumed = true
     elseif heldPrimaryLog and heldPrimaryLog:IsValid() then
@@ -1163,12 +1191,10 @@ local function insertLogIntoExtraSlot(saw, slotIdx, charRef, heldPrimaryLog)
             end
         end)
         local logToDestroy = heldPrimaryLog
-        ExecuteWithDelay(300, function()
-            ExecuteInGameThread(function()
-                if logToDestroy and logToDestroy:IsValid() then
-                    pcall(function() logToDestroy:K2_DestroyActor() end)
-                end
-            end)
+        delayOnGameThread(300, function()
+            if logToDestroy and logToDestroy:IsValid() then
+                pcall(function() logToDestroy:K2_DestroyActor() end)
+            end
         end)
         carryPrimary = nil
         consumed = true
@@ -1299,11 +1325,9 @@ local function tryRegisterTableSawHooks()
                     log("Hardware Store: Tagged newly purchased separate 5-Slot Sawmill!")
                 end
                 local key = saw:GetAddress()
-                ExecuteWithDelay(180, function()
-                    ExecuteInGameThread(function()
-                        local s = findSawByAddr(key)
-                        if s and isRegisteredMultiSaw(s) then pcall(applyMultiSawVisuals, s) end
-                    end)
+                delayOnGameThread(180, function()
+                    local s = findSawByAddr(key)
+                    if s and isRegisteredMultiSaw(s) then pcall(applyMultiSawVisuals, s) end
                 end)
             end)
     end)
@@ -1318,11 +1342,9 @@ local function tryRegisterTableSawHooks()
                     -- Apply IMMEDIATELY on the exact same frame so vanilla rusty saw NEVER flashes!
                     pcall(applyMultiSawVisuals, saw)
                     local key = saw:GetAddress()
-                    ExecuteWithDelay(60, function()
-                        ExecuteInGameThread(function()
-                            local s = findSawByAddr(key)
-                            if s and isRegisteredMultiSaw(s) then pcall(applyMultiSawVisuals, s) end
-                        end)
+                    delayOnGameThread(60, function()
+                        local s = findSawByAddr(key)
+                        if s and isRegisteredMultiSaw(s) then pcall(applyMultiSawVisuals, s) end
                     end)
                 end)
         end)
@@ -1365,10 +1387,8 @@ local function tryRegisterTableSawHooks()
                     if #carryExtras > 0 and carryPrimary and carryPrimary:IsValid()
                         and carryPrimary:GetAddress() == heldLog:GetAddress() then
                         suppressDropUntil = os.clock() + 0.5
-                        ExecuteWithDelay(80, function()
-                            ExecuteInGameThread(function()
-                                promoteNextExtraToPrimary(charRef)
-                            end)
+                        delayOnGameThread(80, function()
+                            promoteNextExtraToPrimary(charRef)
                         end)
                     end
                 end
@@ -1391,10 +1411,8 @@ end
 -- ============================================================================
 -- INDEPENDENT 5-SLOT ANIMATION LOOP (33ms / 30 FPS — ONLY MOVES ACTIVE SLOTS!)
 -- ============================================================================
-local sawTickBusy = false
 local lastSawTickClock = os.clock()
-LoopAsync(33, function()
-    if sawTickBusy then return false end
+loopOnGameThread(33, function()
     local hasAnyActive = false
     for _, d in pairs(sawData) do
         if d.slots then
@@ -1409,68 +1427,64 @@ LoopAsync(33, function()
         return false
     end
 
-    sawTickBusy = true
-    ExecuteInGameThread(function()
-        local now = os.clock()
-        local dt = now - lastSawTickClock
-        if dt <= 0 or dt > 0.25 then dt = 0.033 end
-        lastSawTickClock = now
+    local now = os.clock()
+    local dt = now - lastSawTickClock
+    if dt <= 0 or dt > 0.25 then dt = 0.033 end
+    lastSawTickClock = now
 
-        for key, d in pairs(sawData) do
-            local saw = d.saw
-            if not saw or not saw:IsValid() or not isSawActuallyPlaced(saw) then
-                cleanupSawEntry(key)
-            else
-                local anyExtraActive = false
-                local logRot = getSawTrunkWorldRot(saw)
-                for i = 1, #d.slots do
-                    local s = d.slots[i]
-                    if s.active then
-                        s.progress = s.progress + (dt / CUT_DURATION)
-                        if s.progress >= 1.0 then
-                            s.active   = false
-                            s.progress = 0.0
-                            if s.logActor and s.logActor:IsValid() then
-                                pcall(function() s.logActor:SetActorHiddenInGame(true) end)
-                            end
-                            pcall(spawnPlanksForSlot, saw, s.dx)
-                            updateSaw3DWidgetText(saw, true)
-                        else
-                            anyExtraActive = true
-                            local curY = SLOT_Y_START + (SLOT_Y_END - SLOT_Y_START) * s.progress
-                            local pos = sawLocalToWorld(saw, SLOT_X_BASE + s.dx, curY, SLOT_Z_LOCAL)
-                            if pos and s.logActor and s.logActor:IsValid() then
-                                pcall(function() s.logActor:K2_SetActorLocationAndRotation(pos, logRot, false, {}, true) end)
-                            end
+    for key, d in pairs(sawData) do
+        local saw = d.saw
+        if not saw or not saw:IsValid() or not isSawActuallyPlaced(saw) then
+            cleanupSawEntry(key)
+        else
+            local anyExtraActive = false
+            local logRot = getSawTrunkWorldRot(saw)
+            for i = 1, #d.slots do
+                local s = d.slots[i]
+                if s.active then
+                    s.progress = s.progress + (dt / CUT_DURATION)
+                    if s.progress >= 1.0 then
+                        s.active   = false
+                        s.progress = 0.0
+                        if s.logActor and s.logActor:IsValid() then
+                            pcall(function() s.logActor:SetActorHiddenInGame(true) end)
+                        end
+                        pcall(spawnPlanksForSlot, saw, s.dx)
+                        updateSaw3DWidgetText(saw, true)
+                    else
+                        anyExtraActive = true
+                        local curY = SLOT_Y_START + (SLOT_Y_END - SLOT_Y_START) * s.progress
+                        local pos = sawLocalToWorld(saw, SLOT_X_BASE + s.dx, curY, SLOT_Z_LOCAL)
+                        if pos and s.logActor and s.logActor:IsValid() then
+                            pcall(function() s.logActor:K2_SetActorLocationAndRotation(pos, logRot, false, {}, true) end)
                         end
                     end
                 end
+            end
 
-                if anyExtraActive then
-                    local okAnim, isAnim = pcall(function() return saw["AnimatedTrunk?"] end)
-                    if not (okAnim and isAnim == true) then
-                        pcall(function()
-                            local ss = saw.SawScene
-                            if ss and ss:IsValid() then
-                                ss:K2_AddLocalRotation({ Pitch = 0.0, Yaw = 0.0, Roll = 350.0 * dt }, false, {}, true)
-                            end
-                        end)
-                    end
-                else
-                    local okAnim, isAnim = pcall(function() return saw["AnimatedTrunk?"] end)
-                    if not (okAnim and isAnim == true) then
-                        pcall(function()
-                            if saw.CircularSaw_Cut_Wood and saw.CircularSaw_Cut_Wood:IsValid()
-                                and saw.CircularSaw_Cut_Wood:IsPlaying() then
-                                saw.CircularSaw_Cut_Wood:Stop()
-                            end
-                        end)
-                    end
+            if anyExtraActive then
+                local okAnim, isAnim = pcall(function() return saw["AnimatedTrunk?"] end)
+                if not (okAnim and isAnim == true) then
+                    pcall(function()
+                        local ss = saw.SawScene
+                        if ss and ss:IsValid() then
+                            ss:K2_AddLocalRotation({ Pitch = 0.0, Yaw = 0.0, Roll = 350.0 * dt }, false, {}, true)
+                        end
+                    end)
+                end
+            else
+                local okAnim, isAnim = pcall(function() return saw["AnimatedTrunk?"] end)
+                if not (okAnim and isAnim == true) then
+                    pcall(function()
+                        if saw.CircularSaw_Cut_Wood and saw.CircularSaw_Cut_Wood:IsValid()
+                            and saw.CircularSaw_Cut_Wood:IsPlaying() then
+                            saw.CircularSaw_Cut_Wood:Stop()
+                        end
+                    end)
                 end
             end
         end
-        sawTickBusy = false
-    end)
+    end
     return false
 end)
 
@@ -1700,12 +1714,10 @@ RegisterKeyBind(Key.E, function()
                             end
                         end)
                         local logToDestroy = stillPrimary
-                        ExecuteWithDelay(300, function()
-                            ExecuteInGameThread(function()
-                                if logToDestroy and logToDestroy:IsValid() then
-                                    pcall(function() logToDestroy:K2_DestroyActor() end)
-                                end
-                            end)
+                        delayOnGameThread(300, function()
+                            if logToDestroy and logToDestroy:IsValid() then
+                                pcall(function() logToDestroy:K2_DestroyActor() end)
+                            end
                         end)
                         carryPrimary = nil
                         pcall(function() saw["AnimatedTrunk?"] = true end)
@@ -1739,104 +1751,87 @@ RegisterKeyBind(Key.E, function()
     end)
 end)
 
-local monitorBusy = false
-LoopAsync(150, function()
-    if monitorBusy then return false end
-    monitorBusy = true
-    ExecuteInGameThread(function()
-        local charRef, pc = getLocalChar()
-        if not charRef then
-            updateGreenPreviewZones(nil, false)
-            monitorBusy = false
-            return
+loopOnGameThread(150, function()
+    local charRef, pc = getLocalChar()
+    if not charRef then
+        updateGreenPreviewZones(nil, false)
+        return false
+    end
+
+    local primary = findPrimaryHeldLogForChar(charRef)
+    local hasLog = (primary ~= nil)
+
+    updateGreenPreviewZones(charRef, hasLog)
+
+    if not hasLog then
+        if #carryExtras > 0 and os.clock() >= suppressDropUntil then
+            dropAllExtraCarryLogs(charRef)
         end
+        clearCarryHudPrompt(charRef)
+        return false
+    end
 
-        local primary = findPrimaryHeldLogForChar(charRef)
-        local hasLog = (primary ~= nil)
-
-        updateGreenPreviewZones(charRef, hasLog)
-
-        if not hasLog then
-            if #carryExtras > 0 and os.clock() >= suppressDropUntil then
-                dropAllExtraCarryLogs(charRef)
+    carryPrimary = primary
+    pruneInvalidExtras()
+    -- Continuously enforce zero collision/physics on carried extras so Co-op replication NEVER launches player into space!
+    if #carryExtras > 0 then
+        pcall(function()
+            local pm = primary.mainmesh
+            if pm and pm:IsValid() then
+                pm:SetCollisionResponseToChannel(ECC_WORLD_DYNAMIC, ECR_IGNORE)
             end
-            clearCarryHudPrompt(charRef)
-            monitorBusy = false
-            return
+        end)
+        for i = 1, #carryExtras do
+            disableAllLogCollisions(carryExtras[i])
         end
+    end
+    local carryCount = 1 + #carryExtras
+    local maxCarry   = (config.MultiLogCarry and config.MultiLogCarry.MaxLogs) or 5
 
-        carryPrimary = primary
-        pruneInvalidExtras()
-        -- Continuously enforce zero collision/physics on carried extras so Co-op replication NEVER launches player into space!
-        if #carryExtras > 0 then
-            pcall(function()
-                local pm = primary.mainmesh
-                if pm and pm:IsValid() then
-                    pm:SetCollisionResponseToChannel(ECC_WORLD_DYNAMIC, ECR_IGNORE)
-                end
-            end)
-            for i = 1, #carryExtras do
-                disableAllLogCollisions(carryExtras[i])
-            end
+    local saw, slotIdx = findAimedGreenSlot(charRef, pc)
+    if saw and slotIdx then
+        if carryCount > 1 then
+            showCarryHudPrompt(charRef, string.format("[E] Завантажити колоди в пилку (%d шт.)", carryCount))
+        else
+            showCarryHudPrompt(charRef, string.format("[E] Покласти колоду в слот #%d", slotIdx + 1))
         end
-        local carryCount = 1 + #carryExtras
-        local maxCarry   = (config.MultiLogCarry and config.MultiLogCarry.MaxLogs) or 5
-
-        local saw, slotIdx = findAimedGreenSlot(charRef, pc)
-        if saw and slotIdx then
-            if carryCount > 1 then
-                showCarryHudPrompt(charRef, string.format("[E] Завантажити колоди в пилку (%d шт.)", carryCount))
-            else
-                showCarryHudPrompt(charRef, string.format("[E] Покласти колоду в слот #%d", slotIdx + 1))
-            end
-        elseif carryCount < maxCarry then
-            local gLog = findAimedGroundLog(charRef, pc, primary)
-            if gLog then
-                showCarryHudPrompt(charRef, string.format("[E] Взяти колоду (%d/%d)", carryCount + 1, maxCarry))
-            else
-                clearCarryHudPrompt(charRef)
-            end
+    elseif carryCount < maxCarry then
+        local gLog = findAimedGroundLog(charRef, pc, primary)
+        if gLog then
+            showCarryHudPrompt(charRef, string.format("[E] Взяти колоду (%d/%d)", carryCount + 1, maxCarry))
         else
             clearCarryHudPrompt(charRef)
         end
-
-        monitorBusy = false
-    end)
+    else
+        clearCarryHudPrompt(charRef)
+    end
     return false
 end)
 
 -- ============================================================================
 -- INIT MONITOR (REGISTERS ALL HOOKS + RUNS INITIAL SCANS, THEN STOPS!)
 -- ============================================================================
-local initInFlight = false
-LoopAsync(2500, function()
-    if initInFlight then return false end
+loopOnGameThread(2500, function()
     if sawHooksRegistered and plantHooksRegistered and logHooksRegistered and shopHooksRegistered
         and worldScannedForCrops and followUpScanDone then
         return true
     end
-    initInFlight = true
-    ExecuteInGameThread(function()
-        pcall(tryRegisterPlantHooks)
-        pcall(tryRegisterTableSawHooks)
-        pcall(tryRegisterLogHooks)
-        pcall(tryRegisterShopHooks)
-        if sawHooksRegistered then
-            pcall(scanAllExistingSawsOnce)
-        end
-        if plantHooksRegistered and not worldScannedForCrops then
-            worldScannedForCrops = true
+    pcall(tryRegisterPlantHooks)
+    pcall(tryRegisterTableSawHooks)
+    pcall(tryRegisterLogHooks)
+    pcall(tryRegisterShopHooks)
+    if sawHooksRegistered then
+        pcall(scanAllExistingSawsOnce)
+    end
+    if plantHooksRegistered and not worldScannedForCrops then
+        worldScannedForCrops = true
+        pcall(scanAllExistingCropsOnce)
+        delayOnGameThread(5000, function()
             pcall(scanAllExistingCropsOnce)
-            ExecuteWithDelay(5000, function()
-                ExecuteInGameThread(function()
-                    pcall(scanAllExistingCropsOnce)
-                    pcall(scanAllExistingSawsOnce)
-                    followUpScanDone = true
-                end)
-            end)
-        end
-        initInFlight = false
-    end)
+            pcall(scanAllExistingSawsOnce)
+            followUpScanDone = true
+        end)
+    end
     return false
 end)
 
@@ -1903,24 +1898,22 @@ RegisterKeyBind(Key.F11, function()
         pcall(function() saw:UpdateWidgetValue() end)
 
         local key = saw:GetAddress()
-        ExecuteWithDelay(200, function()
-            ExecuteInGameThread(function()
-                local s = findSawByAddr(key)
-                if s then
-                    markAsMultiSaw(s)
-                    pcall(function()
-                        local fc = s.FuelComponent
-                        if fc and fc:IsValid() then
-                            local maxF = fc.MaxFuel
-                            if not maxF or maxF <= 0 then maxF = 100.0 end
-                            fc.CurrentFuel = maxF
-                            pcall(function() fc:RS_ReplicateFuel(maxF) end)
-                        end
-                    end)
-                    pcall(applyMultiSawVisuals, s)
-                    pcall(updateSaw3DWidgetText, s, true)
-                end
-            end)
+        delayOnGameThread(200, function()
+            local s = findSawByAddr(key)
+            if s then
+                markAsMultiSaw(s)
+                pcall(function()
+                    local fc = s.FuelComponent
+                    if fc and fc:IsValid() then
+                        local maxF = fc.MaxFuel
+                        if not maxF or maxF <= 0 then maxF = 100.0 end
+                        fc.CurrentFuel = maxF
+                        pcall(function() fc:RS_ReplicateFuel(maxF) end)
+                    end
+                end)
+                pcall(applyMultiSawVisuals, s)
+                pcall(updateSaw3DWidgetText, s, true)
+            end
         end)
 
         local logClass = StaticFindObject("/Game/CoreFiles/Blueprints/Actors/BP_Log.BP_Log_C")
@@ -1942,28 +1935,23 @@ end)
 -- Periodic lightweight Co-op sync (every 2s):
 --   1. Host keeps the 0.0042 FuelToReplicate watermark alive on every 5-Slot Sawmill (even after refueling/loading!)
 --   2. Clients immediately detect the replicated watermark & apply SM_MultiSaw_Frame + 5 blades + 4 green slots!
-local coopSyncBusy = false
-LoopAsync(2000, function()
-    if coopSyncBusy or not sawHooksRegistered then return false end
-    coopSyncBusy = true
-    ExecuteInGameThread(function()
-        local saws = FindAllOf("BP_TableSawCheap_C")
-        if saws then
-            for i = 1, #saws do
-                local s = saws[i]
-                if s and s:IsValid() and not isCDO(s) and isRegisteredMultiSaw(s) then
-                    if s:HasAuthority() then
-                        stampReplicatedFuelWatermark(s)
-                    end
-                    local key = s:GetAddress()
-                    if key and not sawData[key] and isSawActuallyPlaced(s) then
-                        pcall(applyMultiSawVisuals, s)
-                    end
+loopOnGameThread(2000, function()
+    if not sawHooksRegistered then return false end
+    local saws = FindAllOf("BP_TableSawCheap_C")
+    if saws then
+        for i = 1, #saws do
+            local s = saws[i]
+            if s and s:IsValid() and not isCDO(s) and isRegisteredMultiSaw(s) then
+                if s:HasAuthority() then
+                    stampReplicatedFuelWatermark(s)
+                end
+                local key = s:GetAddress()
+                if key and not sawData[key] and isSawActuallyPlaced(s) then
+                    pcall(applyMultiSawVisuals, s)
                 end
             end
         end
-        coopSyncBusy = false
-    end)
+    end
     return false
 end)
 

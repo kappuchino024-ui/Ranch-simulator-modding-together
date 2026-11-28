@@ -1,0 +1,15 @@
+{
+  "name": "RanchAutomation",
+  "version": "0.1",
+  "author": "kappuchino024",
+  "type": "Lua + Pak",
+  "mount_point": "/Game/Mods/RanchAutomation/",
+  "description": "Нативная автоматизация для Southwest DLC (Этап 0-1): 4 новые локации добычи (Свалка, Карьер, Отмель, 2-ярусная Шахта), метки на карте мира, Стальная кирка и Ящик для руды в Hardware Store, 40% суточный респавн жил.",
+  "keybinds": ["E", "LMB"],
+  "hooks": [
+    "W_Shop_C:ConstuctWidgetItemsInMainScreen",
+    "W_Shop_C:ChangeCategory",
+    "W_Shop_C:SpawnItems",
+    "C_Manager-WorldMap_C:AddMarkers"
+  ]
+}
