@@ -43,6 +43,29 @@ try {
     if ($conHwnd -ne [IntPtr]::Zero) { [void][LauncherNative.Win32Con]::ShowWindow($conHwnd, 0) }
 } catch {}
 
+$agentFlagPath = Join-Path $repoRoot ".agent_test_launch.flag"
+$agentMode = $false
+$shouldLaunchGame = $true
+if (Test-Path $agentFlagPath) {
+    $agentMode = $true
+    $flagContent = ""
+    try { $flagContent = (Get-Content $agentFlagPath -Raw -ErrorAction SilentlyContinue) } catch {}
+    Remove-Item $agentFlagPath -Force -ErrorAction SilentlyContinue
+    Write-LauncherLog "Agent one-shot test launch detected (flag cleared); syncing locally without GUI or git push."
+    try {
+        & $syncScript -Quiet | Out-Null
+    } catch {
+        Write-LauncherLog "Agent sync error: $($_.Exception.Message)"
+    }
+    if ($flagContent -match "windowed=1" -and $gameCmd.Count -gt 0) {
+        $joined = ($gameCmd -join " ")
+        if ($joined -notmatch "-windowed") { $gameCmd += "-windowed" }
+        if ($joined -notmatch "-ResX=") { $gameCmd += "-ResX=1280" }
+        if ($joined -notmatch "-ResY=") { $gameCmd += "-ResY=720" }
+    }
+}
+
+if (-not $agentMode) {
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
 function Pump-UI {
@@ -408,6 +431,7 @@ catch {
 finally {
     $window.Close()
 }
+} # end if (-not $agentMode)
 
 if (-not $shouldLaunchGame) {
     Write-LauncherLog "Launch cancelled by user."

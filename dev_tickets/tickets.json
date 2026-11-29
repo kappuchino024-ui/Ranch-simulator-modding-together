@@ -1,5 +1,5 @@
 {
-  "count": 32,
+  "count": 48,
   "tickets": [
     {
       "aim_hit": {
@@ -3895,9 +3895,1557 @@
       "objects": [],
       "screenshot_req": false,
       "site": "quarry",
-      "status": "review"
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 149.61,
+          "dy": 84.99,
+          "dz": 25.29
+        },
+        "world": {
+          "x": -20650.90,
+          "y": -85203.70,
+          "z": -41354.30
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 149.73,
+          "max_dy": 85.06,
+          "min_dx": 149.73,
+          "min_dy": 85.06
+        },
+        "center_local_m": {
+          "dx": 149.73,
+          "dy": 85.07,
+          "dz": 25.32
+        },
+        "center_world": {
+          "x": -20639,
+          "y": -85196.10,
+          "z": -41351.60
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 149.73,
+              "dy": 85.06,
+              "dz": 25.32
+            },
+            "world": {
+              "x": -20639,
+              "y": -85196.10,
+              "z": -41351.60
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.54,
+          "y": -0.16,
+          "z": -0.82
+        },
+        "local_m": {
+          "dx": 139.72,
+          "dy": 87.87,
+          "dz": 40.31
+        },
+        "rot": {
+          "pitch": -55.50,
+          "roll": 0,
+          "yaw": -16.30
+        },
+        "world": {
+          "x": -21640.10,
+          "y": -84915.30,
+          "z": -39852.40
+        }
+      },
+      "category": "general",
+      "comment": "1",
+      "created_at": "2026-11-29 18:00:57",
+      "id": "T_20261129_180057_01",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 151.14,
+          "dy": 94.98,
+          "dz": 27.12
+        },
+        "world": {
+          "x": -20498.30,
+          "y": -84204.80,
+          "z": -41171.50
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 151.14,
+          "max_dy": 94.98,
+          "min_dx": 151.14,
+          "min_dy": 94.98
+        },
+        "center_local_m": {
+          "dx": 151.14,
+          "dy": 94.98,
+          "dz": 27.12
+        },
+        "center_world": {
+          "x": -20498.30,
+          "y": -84204.80,
+          "z": -41171.50
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 151.14,
+              "dy": 94.98,
+              "dz": 27.12
+            },
+            "world": {
+              "x": -20498.30,
+              "y": -84204.80,
+              "z": -41171.50
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.55,
+          "y": 0.37,
+          "z": -0.75
+        },
+        "local_m": {
+          "dx": 141.45,
+          "dy": 88.51,
+          "dz": 40.21
+        },
+        "rot": {
+          "pitch": -48.30,
+          "roll": 0,
+          "yaw": 33.70
+        },
+        "world": {
+          "x": -21466.90,
+          "y": -84851.30,
+          "z": -39862.40
+        }
+      },
+      "category": "general",
+      "comment": "2",
+      "created_at": "2026-11-29 18:01:06",
+      "id": "T_20261129_180106_02",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 143.50,
+          "dy": 124.57,
+          "dz": 30.50
+        },
+        "world": {
+          "x": -21262.30,
+          "y": -81245.50,
+          "z": -40833.60
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 143.12,
+          "max_dy": 124.78,
+          "min_dx": 143.12,
+          "min_dy": 124.78
+        },
+        "center_local_m": {
+          "dx": 143.12,
+          "dy": 124.78,
+          "dz": 30.46
+        },
+        "center_world": {
+          "x": -21299.90,
+          "y": -81224.90,
+          "z": -40838.30
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 143.12,
+              "dy": 124.78,
+              "dz": 30.46
+            },
+            "world": {
+              "x": -21299.90,
+              "y": -81224.90,
+              "z": -40838.30
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.03,
+          "y": 0.76,
+          "z": -0.64
+        },
+        "local_m": {
+          "dx": 143.06,
+          "dy": 113.23,
+          "dz": 40.07
+        },
+        "rot": {
+          "pitch": -40.10,
+          "roll": 0,
+          "yaw": 87.80
+        },
+        "world": {
+          "x": -21305.80,
+          "y": -82379.30,
+          "z": -39876.70
+        }
+      },
+      "category": "general",
+      "comment": "3",
+      "created_at": "2026-11-29 18:01:14",
+      "id": "T_20261129_180114_03",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 139.57,
+          "dy": 157.13,
+          "dz": 30.66
+        },
+        "world": {
+          "x": -21655.60,
+          "y": -77989.70,
+          "z": -40818.30
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 139.45,
+          "max_dy": 157.05,
+          "min_dx": 139.45,
+          "min_dy": 157.05
+        },
+        "center_local_m": {
+          "dx": 139.45,
+          "dy": 157.05,
+          "dz": 30.70
+        },
+        "center_world": {
+          "x": -21667.40,
+          "y": -77997.20,
+          "z": -40813.40
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 139.45,
+              "dy": 157.05,
+              "dz": 30.70
+            },
+            "world": {
+              "x": -21667.40,
+              "y": -77997.20,
+              "z": -40813.40
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.61,
+          "y": 0.08,
+          "z": -0.79
+        },
+        "local_m": {
+          "dx": 146.94,
+          "dy": 156.21,
+          "dz": 40.27
+        },
+        "rot": {
+          "pitch": -52.30,
+          "roll": 0,
+          "yaw": 172.90
+        },
+        "world": {
+          "x": -20918.80,
+          "y": -78081.40,
+          "z": -39856.50
+        }
+      },
+      "category": "general",
+      "comment": "4",
+      "created_at": "2026-11-29 18:01:22",
+      "id": "T_20261129_180122_04",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 139.88,
+          "dy": 175.45,
+          "dz": 28.01
+        },
+        "world": {
+          "x": -21624.10,
+          "y": -76158.10,
+          "z": -41083.20
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 139.88,
+          "max_dy": 175.39,
+          "min_dx": 139.88,
+          "min_dy": 175.39
+        },
+        "center_local_m": {
+          "dx": 139.88,
+          "dy": 175.39,
+          "dz": 28.02
+        },
+        "center_world": {
+          "x": -21624.60,
+          "y": -76163.50,
+          "z": -41082.20
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 139.88,
+              "dy": 175.39,
+              "dz": 28.02
+            },
+            "world": {
+              "x": -21624.60,
+              "y": -76163.50,
+              "z": -41082.20
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.39,
+          "y": 0.39,
+          "z": -0.83
+        },
+        "local_m": {
+          "dx": 145.62,
+          "dy": 169.62,
+          "dz": 40.33
+        },
+        "rot": {
+          "pitch": -56.40,
+          "roll": 0,
+          "yaw": 134.60
+        },
+        "world": {
+          "x": -21050.50,
+          "y": -76740.50,
+          "z": -39851.20
+        }
+      },
+      "category": "general",
+      "comment": "5",
+      "created_at": "2026-11-29 18:01:31",
+      "id": "T_20261129_180131_05",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 146.37,
+          "dy": 184.98,
+          "dz": 26.58
+        },
+        "world": {
+          "x": -20975.80,
+          "y": -75204.10,
+          "z": -41226.20
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 146.31,
+          "max_dy": 184.90,
+          "min_dx": 146.31,
+          "min_dy": 184.90
+        },
+        "center_local_m": {
+          "dx": 146.31,
+          "dy": 184.90,
+          "dz": 26.57
+        },
+        "center_world": {
+          "x": -20981.60,
+          "y": -75213,
+          "z": -41226.60
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 146.31,
+              "dy": 184.90,
+              "dz": 26.57
+            },
+            "world": {
+              "x": -20981.60,
+              "y": -75213,
+              "z": -41226.60
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.08,
+          "y": 0.50,
+          "z": -0.86
+        },
+        "local_m": {
+          "dx": 145.05,
+          "dy": 177.02,
+          "dz": 40.36
+        },
+        "rot": {
+          "pitch": -59.60,
+          "roll": 0,
+          "yaw": 80.60
+        },
+        "world": {
+          "x": -21107.70,
+          "y": -76000.50,
+          "z": -39847.80
+        }
+      },
+      "category": "general",
+      "comment": "6",
+      "created_at": "2026-11-29 18:01:38",
+      "id": "T_20261129_180138_06",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 108.69,
+          "dy": 208.87,
+          "dz": 34.37
+        },
+        "world": {
+          "x": -24743.60,
+          "y": -72815.50,
+          "z": -40446.50
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 108.71,
+          "max_dy": 208.47,
+          "min_dx": 108.71,
+          "min_dy": 208.47
+        },
+        "center_local_m": {
+          "dx": 108.71,
+          "dy": 208.47,
+          "dz": 34.31
+        },
+        "center_world": {
+          "x": -24741.70,
+          "y": -72855.40,
+          "z": -40452.80
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 108.71,
+              "dy": 208.47,
+              "dz": 34.31
+            },
+            "world": {
+              "x": -24741.70,
+              "y": -72855.40,
+              "z": -40452.80
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.86,
+          "y": 0.01,
+          "z": -0.51
+        },
+        "local_m": {
+          "dx": 117.97,
+          "dy": 208.78,
+          "dz": 39.87
+        },
+        "rot": {
+          "pitch": -30.60,
+          "roll": 0,
+          "yaw": 179.40
+        },
+        "world": {
+          "x": -23815,
+          "y": -72824.50,
+          "z": -39896.90
+        }
+      },
+      "category": "general",
+      "comment": "7",
+      "created_at": "2026-11-29 18:01:50",
+      "id": "T_20261129_180150_07",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 73.31,
+          "dy": 236.91,
+          "dz": 43.02
+        },
+        "world": {
+          "x": -28281.20,
+          "y": -70011.50,
+          "z": -39581.80
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 73.89,
+          "max_dy": 236.51,
+          "min_dx": 73.89,
+          "min_dy": 236.51
+        },
+        "center_local_m": {
+          "dx": 73.89,
+          "dy": 236.51,
+          "dz": 42.94
+        },
+        "center_world": {
+          "x": -28223.60,
+          "y": -70051.20,
+          "z": -39589.40
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 73.89,
+              "dy": 236.51,
+              "dz": 42.94
+            },
+            "world": {
+              "x": -28223.60,
+              "y": -70051.20,
+              "z": -39589.40
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.58,
+          "y": 0.13,
+          "z": -0.81
+        },
+        "local_m": {
+          "dx": 81.77,
+          "dy": 235.03,
+          "dz": 54.90
+        },
+        "rot": {
+          "pitch": -53.90,
+          "roll": 0,
+          "yaw": 167.50
+        },
+        "world": {
+          "x": -27434.90,
+          "y": -70199.50,
+          "z": -38393.70
+        }
+      },
+      "category": "general",
+      "comment": "8",
+      "created_at": "2026-11-29 18:02:00",
+      "id": "T_20261129_180200_08",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 64.18,
+          "dy": 264.48,
+          "dz": 46.16
+        },
+        "world": {
+          "x": -29194.70,
+          "y": -67254.80,
+          "z": -39267.40
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 64.38,
+          "max_dy": 264.23,
+          "min_dx": 64.38,
+          "min_dy": 264.23
+        },
+        "center_local_m": {
+          "dx": 64.38,
+          "dy": 264.23,
+          "dz": 46.12
+        },
+        "center_world": {
+          "x": -29174.80,
+          "y": -67279.30,
+          "z": -39271.50
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147464387",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": 64.38,
+              "dy": 264.23,
+              "dz": 46.12
+            },
+            "ra_id": "s3_road_network",
+            "world": {
+              "x": -29174.80,
+              "y": -67279.30,
+              "z": -39271.50
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.36,
+          "y": -0.29,
+          "z": -0.89
+        },
+        "local_m": {
+          "dx": 70.34,
+          "dy": 269.43,
+          "dz": 61.51
+        },
+        "rot": {
+          "pitch": -62.80,
+          "roll": 0,
+          "yaw": -141.20
+        },
+        "world": {
+          "x": -28578.50,
+          "y": -66759.70,
+          "z": -37732.70
+        }
+      },
+      "category": "general",
+      "comment": "9",
+      "created_at": "2026-11-29 18:02:09",
+      "id": "T_20261129_180209_09",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 41.93,
+          "dy": 319.69,
+          "dz": 51.45
+        },
+        "world": {
+          "x": -31419.30,
+          "y": -61733.50,
+          "z": -38739.20
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 41.97,
+          "max_dy": 319.36,
+          "min_dx": 41.97,
+          "min_dy": 319.36
+        },
+        "center_local_m": {
+          "dx": 41.97,
+          "dy": 319.36,
+          "dz": 51.41
+        },
+        "center_world": {
+          "x": -31415.40,
+          "y": -61766.40,
+          "z": -38742.40
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 41.97,
+              "dy": 319.36,
+              "dz": 51.41
+            },
+            "world": {
+              "x": -31415.40,
+              "y": -61766.40,
+              "z": -38742.40
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.28,
+          "y": 0.50,
+          "z": -0.82
+        },
+        "local_m": {
+          "dx": 45.35,
+          "dy": 313.62,
+          "dz": 61.43
+        },
+        "rot": {
+          "pitch": -55.10,
+          "roll": 0,
+          "yaw": 119.40
+        },
+        "world": {
+          "x": -31077.50,
+          "y": -62340.50,
+          "z": -37740.50
+        }
+      },
+      "category": "general",
+      "comment": "неудачный стык нашей дороги с дорогой игры ванильной",
+      "created_at": "2026-11-29 18:02:32",
+      "id": "T_20261129_180232_10",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147464362",
+        "local_m": {
+          "dx": -2.99,
+          "dy": -0.82,
+          "dz": 3.71
+        },
+        "ra_id": "s4_loading_platform",
+        "world": {
+          "x": -35911.10,
+          "y": -93784.70,
+          "z": -43513
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.44,
+          "y": -0.80,
+          "z": -0.40
+        },
+        "local_m": {
+          "dx": 4.61,
+          "dy": 12.89,
+          "dz": 10.59
+        },
+        "rot": {
+          "pitch": -23.70,
+          "roll": 0,
+          "yaw": -119
+        },
+        "world": {
+          "x": -35151.10,
+          "y": -92414,
+          "z": -42824.50
+        }
+      },
+      "category": "general",
+      "comment": "Все автомобили выглядят новыми но при этом без колес, это выглядит странно. Место может быть заброшенным, но дабы все автомобили были как новые прост без колес? Не уверен как исправить, подумай",
+      "created_at": "2026-11-29 18:35:38",
+      "id": "T_20261129_183538_01",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147464359",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -34684.60,
+            "y": -93355.10,
+            "z": -43690.20
+          },
+          "local_m": {
+            "dx": 9.80,
+            "dy": 1.60,
+            "dz": 0.17
+          },
+          "mesh": "/Game/AdvancedCars/TrafficControlSystem/TrafficVehicles/Mesh/SM_CampingTruck.SM_CampingTruck",
+          "ra_id": "s4_hub_camper_truck",
+          "ra_key": "VEH_CAMPER_TRUCK",
+          "rot": {
+            "pitch": -0.40,
+            "roll": 1.40,
+            "yaw": 130
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -34632,
+            "y": -93543,
+            "z": -43866.40
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147464351",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -41230.40,
+            "y": -95689,
+            "z": -43710.60
+          },
+          "local_m": {
+            "dx": -56.40,
+            "dy": -19.80,
+            "dz": -0.32
+          },
+          "mesh": "/Game/PlayerBuildingSystemV2/islamMeshes/Pickup/SM_PickupTruck.SM_PickupTruck",
+          "ra_id": "s4_camp_pickup",
+          "ra_key": "VEH_PICKUP",
+          "rot": {
+            "pitch": 2,
+            "roll": 0.80,
+            "yaw": 18
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -41252,
+            "y": -95683,
+            "z": -43915.50
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147464349",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -41443.60,
+            "y": -94970.20,
+            "z": -43750
+          },
+          "local_m": {
+            "dx": -57.60,
+            "dy": -12.60,
+            "dz": 0
+          },
+          "mesh": "/Game/Vehicles/VOL5_TrucksTractorsBuses/Meshes/SM_Tractor_01b.SM_Tractor_01b",
+          "ra_id": "s4_camp_tractor",
+          "ra_key": "VEH_TRACTOR_01B",
+          "rot": {
+            "pitch": 1,
+            "roll": -0.20,
+            "yaw": 42
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -41372,
+            "y": -94963,
+            "z": -43883.70
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147464350",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -41105,
+            "y": -96471.70,
+            "z": -43746.10
+          },
+          "local_m": {
+            "dx": -54.50,
+            "dy": -28.60,
+            "dz": 0.09
+          },
+          "mesh": "/Game/PlayerBuildingSystemV2/islamMeshes/SUV/SM_CarSuv.SM_CarSuv",
+          "ra_id": "s4_camp_suv",
+          "ra_key": "VEH_SUV",
+          "rot": {
+            "pitch": 1.30,
+            "roll": 0.40,
+            "yaw": 15
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -41062,
+            "y": -96563,
+            "z": -43875.30
+          }
+        }
+      ],
+      "resolution_note": "Mounted real 3D SM_Wheel (TIRE) wheels onto VEH_CAMPER_TRUCK, VEH_PICKUP, and VEH_SUV inside hub arches, and replaced wheel-less VEH_TRACTOR_01B with CAR_RUST_A + 2 spare TIRE props. Verified visually in Blender QA close-ups.",
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147464498",
+        "local_m": {
+          "dx": 22.73,
+          "dy": -10.59,
+          "dz": 0.82
+        },
+        "ra_id": "s3_road_network",
+        "world": {
+          "x": -33339.10,
+          "y": -94761.80,
+          "z": -43801.90
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.11,
+          "y": -0.92,
+          "z": -0.37
+        },
+        "local_m": {
+          "dx": 25.66,
+          "dy": 13.90,
+          "dz": 10.54
+        },
+        "rot": {
+          "pitch": -21.50,
+          "roll": 0,
+          "yaw": -96.80
+        },
+        "world": {
+          "x": -33046.80,
+          "y": -92312.30,
+          "z": -42830.30
+        }
+      },
+      "category": "general",
+      "comment": "Убери все обьекты данного типа из карты и удали их с нашего плана",
+      "created_at": "2026-11-29 18:36:07",
+      "id": "T_20261129_183607_02",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147464336",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -32469.10,
+            "y": -94699.60,
+            "z": -43657.50
+          },
+          "local_m": {
+            "dx": 31.20,
+            "dy": -10.80,
+            "dz": 1.74
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s4_lime_wall_e2",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 75
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -32492,
+            "y": -94783,
+            "z": -43709.50
+          }
+        }
+      ],
+      "resolution_note": "Removed all 10 SM_QuarryTimberWall props from quarry_masterplan.json and Stage 4 scene layout (total 0 retaining wall props).",
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147464362",
+        "local_m": {
+          "dx": 1.33,
+          "dy": -0.64,
+          "dz": 3.62
+        },
+        "ra_id": "s4_loading_platform",
+        "world": {
+          "x": -35479.10,
+          "y": -93766.40,
+          "z": -43521.40
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.62,
+          "y": -0.58,
+          "z": -0.53
+        },
+        "local_m": {
+          "dx": 7.51,
+          "dy": 5.09,
+          "dz": 8.94
+        },
+        "rot": {
+          "pitch": -32.20,
+          "roll": 0,
+          "yaw": -137.10
+        },
+        "world": {
+          "x": -34861.40,
+          "y": -93193.10,
+          "z": -42989.70
+        }
+      },
+      "category": "general",
+      "comment": "У этого обьекта две опоры нормальные, а две другие не достают до земли. Лесница так же не достает до земли",
+      "created_at": "2026-11-29 18:36:46",
+      "id": "T_20261129_183646_03",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147464362",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -35545.50,
+            "y": -93916.20,
+            "z": -43521.40
+          },
+          "local_m": {
+            "dx": 4.20,
+            "dy": -3.60,
+            "dz": 2.97
+          },
+          "mesh": "/Game/PlayerBuildingSystemV2/islamMeshes/Buildings/WoodPlatform/SM_WoodenPlatform.SM_WoodenPlatform",
+          "ra_id": "s4_loading_platform",
+          "ra_key": "WOOD_PLATFORM",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 10
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -35192,
+            "y": -94063,
+            "z": -43586.40
+          }
+        }
+      ],
+      "resolution_note": "Lowered s4_loading_platform (WOOD_PLATFORM) onto its shortest -0.997m corner pier so all 4 legs and the wooden stairs embed cleanly into terrain. Verified visually in qa_s4_loading_platform.png.",
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -28,
+          "dy": -7.84,
+          "dz": -0.34
+        },
+        "world": {
+          "x": -38412.50,
+          "y": -94486.30,
+          "z": -43917.50
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -27.28,
+          "max_dy": -7.55,
+          "min_dx": -27.28,
+          "min_dy": -7.55
+        },
+        "center_local_m": {
+          "dx": -27.28,
+          "dy": -7.55,
+          "dz": -0.34
+        },
+        "center_world": {
+          "x": -38340.30,
+          "y": -94457.60,
+          "z": -43917.40
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -27.28,
+              "dy": -7.55,
+              "dz": -0.34
+            },
+            "world": {
+              "x": -38340.30,
+              "y": -94457.60,
+              "z": -43917.40
+            }
+          }
+        ],
+        "radius_m": 10
+      },
+      "camera": {
+        "forward": {
+          "x": 0.47,
+          "y": -0.37,
+          "z": -0.80
+        },
+        "local_m": {
+          "dx": -40.92,
+          "dy": 2.32,
+          "dz": 21.80
+        },
+        "rot": {
+          "pitch": -53.40,
+          "roll": 0,
+          "yaw": -38.20
+        },
+        "world": {
+          "x": -39704.10,
+          "y": -93470.50,
+          "z": -41704
+        }
+      },
+      "category": "general",
+      "comment": "Мне кажется эту свободную зону все таки стоит чем-то занять. Пустовато.",
+      "created_at": "2026-11-29 18:38:00",
+      "id": "T_20261129_183800_04",
+      "objects": [],
+      "resolution_note": "Populated central-west laydown_yard basin around (-28, -8) with 9 grounded props (CONT_RED, WORKBENCH, WELDER_SET, BOXES_COV, CRATES_COV, RUST_PIPE_4, RUST_PIPE_10, BARREL_GRP, TRASH_CONT_AF). Verified visually in qa_s4_laydown_yard.png.",
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147464498",
+        "local_m": {
+          "dx": -46.25,
+          "dy": -30.02,
+          "dz": 0.68
+        },
+        "ra_id": "s3_road_network",
+        "world": {
+          "x": -40236.80,
+          "y": -96704.50,
+          "z": -43815.80
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -44.07,
+          "max_dy": -31.55,
+          "min_dx": -44.07,
+          "min_dy": -31.55
+        },
+        "center_local_m": {
+          "dx": -44.07,
+          "dy": -31.55,
+          "dz": 1.34
+        },
+        "center_world": {
+          "x": -40019,
+          "y": -96857.60,
+          "z": -43749.70
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147464498",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": -44.07,
+              "dy": -31.55,
+              "dz": 1.34
+            },
+            "ra_id": "s3_road_network",
+            "world": {
+              "x": -40019,
+              "y": -96857.60,
+              "z": -43749.70
+            }
+          }
+        ],
+        "radius_m": 10
+      },
+      "camera": {
+        "forward": {
+          "x": -0.47,
+          "y": -0.02,
+          "z": -0.88
+        },
+        "local_m": {
+          "dx": -34.96,
+          "dy": -29.47,
+          "dz": 21.88
+        },
+        "rot": {
+          "pitch": -61.90,
+          "roll": 0,
+          "yaw": -177.20
+        },
+        "world": {
+          "x": -39108.50,
+          "y": -96649.70,
+          "z": -41696.10
+        }
+      },
+      "category": "general",
+      "comment": "Дорога в этом месте слишком сильно меняет высоту. Мы здвинули ее слишком близко к центральной возвышенности из-за чего дорога как бы горбатая. Думаю что здания на западе от нее нужно немного здвинуть на юг либо юго запад а саму выделеную часть дороги пододвинуть метров на 10-15 на запад",
+      "created_at": "2026-11-29 18:40:10",
+      "id": "T_20261129_184010_05",
+      "objects": [],
+      "resolution_note": "Shifted West ring_road arc ~12m West onto flat quarry floor (dx ~ -56m), re-routed coal_spur, shifted s3_camp_apron + apron_camp + all Camp buildings/vehicles/tower, rebuilt SM_QuarryRoadNetwork & T_QuarryRoadMask, cooked and verified IoStore container.",
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -13.06,
+          "dy": 5.68,
+          "dz": -0.16
+        },
+        "world": {
+          "x": -36918.40,
+          "y": -93135,
+          "z": -43900.10
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.78,
+          "y": -0.43,
+          "z": -0.46
+        },
+        "local_m": {
+          "dx": 20.52,
+          "dy": 24.41,
+          "dz": 19.54
+        },
+        "rot": {
+          "pitch": -27.10,
+          "roll": 0,
+          "yaw": -150.80
+        },
+        "world": {
+          "x": -33560.40,
+          "y": -91261.60,
+          "z": -41929.40
+        }
+      },
+      "category": "general",
+      "comment": "Пустые платформы.",
+      "created_at": "2026-11-29 19:09:32",
+      "id": "T_20261129_190932_02",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147464238",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -35705.30,
+            "y": -94146.50,
+            "z": -43738.80
+          },
+          "local_m": {
+            "dx": 4.20,
+            "dy": -3.60,
+            "dz": 0.80
+          },
+          "mesh": "/Game/PlayerBuildingSystemV2/islamMeshes/Buildings/WoodPlatform/SM_WoodenPlatform.SM_WoodenPlatform",
+          "ra_id": "s4_loading_platform",
+          "ra_key": "WOOD_PLATFORM",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 10
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -35192,
+            "y": -94063,
+            "z": -43803.80
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147464383",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -37498.50,
+            "y": -93303,
+            "z": -43892.90
+          },
+          "local_m": {
+            "dx": -19.92,
+            "dy": 4.32,
+            "dz": -0.11
+          },
+          "mesh": "/Game/Downtown_West/Assets/ground/SM_ground_concrete_platform.SM_ground_concrete_platform",
+          "ra_id": "s3_drill_pad_3",
+          "ra_key": "CONCRETE_PAD",
+          "rot": {
+            "pitch": -0.90,
+            "roll": -1.50,
+            "yaw": 42
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -37604,
+            "y": -93271,
+            "z": -43895.10
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147464385",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -37918,
+            "y": -93494.90,
+            "z": -43898.30
+          },
+          "local_m": {
+            "dx": -22.59,
+            "dy": 1.91,
+            "dz": -0.19
+          },
+          "mesh": "/Game/Downtown_West/Assets/ground/SM_ground_concrete_platform.SM_ground_concrete_platform",
+          "ra_id": "s3_drill_pad_1",
+          "ra_key": "CONCRETE_PAD",
+          "rot": {
+            "pitch": -0.90,
+            "roll": -1.50,
+            "yaw": 42
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -37871,
+            "y": -93512,
+            "z": -43902.40
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147464384",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -38227.50,
+            "y": -93205.50,
+            "z": -43889
+          },
+          "local_m": {
+            "dx": -25.08,
+            "dy": 4.68,
+            "dz": -0.11
+          },
+          "mesh": "/Game/Downtown_West/Assets/ground/SM_ground_concrete_platform.SM_ground_concrete_platform",
+          "ra_id": "s3_drill_pad_2",
+          "ra_key": "CONCRETE_PAD",
+          "rot": {
+            "pitch": -0.90,
+            "roll": -1.50,
+            "yaw": 42
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -38120,
+            "y": -93235,
+            "z": -43895
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147464382",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -37766.10,
+            "y": -92902.10,
+            "z": -43888.40
+          },
+          "local_m": {
+            "dx": -22.41,
+            "dy": 7.09,
+            "dz": -0.08
+          },
+          "mesh": "/Game/Downtown_West/Assets/ground/SM_ground_concrete_platform.SM_ground_concrete_platform",
+          "ra_id": "s3_drill_pad_4",
+          "ra_key": "CONCRETE_PAD",
+          "rot": {
+            "pitch": -0.90,
+            "roll": -1.50,
+            "yaw": 42
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -37853,
+            "y": -92994,
+            "z": -43892.30
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "open"
     }
   ],
-  "updated_at": "2026-11-29 16:44:30",
+  "updated_at": "2026-11-29 19:09:32",
   "version": 1
 }

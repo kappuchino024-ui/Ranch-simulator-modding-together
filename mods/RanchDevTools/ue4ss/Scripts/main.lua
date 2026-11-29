@@ -23,6 +23,13 @@ local AUTO_CATALOG_FILE = AUTO_DIR .. "ranch_automation_prop_catalog.json"
 local AUTO_STATE_FILE   = AUTO_DIR .. "ranch_automation_state.json"
 local AUTO_RELOAD_FLAG  = AUTO_DIR .. "ranch_automation_reload.flag"
 local AUTO_SPAWN_FLAG   = AUTO_DIR .. "ranch_automation_spawn.flag"
+local AGENT_AUTOLOAD_FLAG = SCRIPT_DIR .. "agent_autoload.flag"
+local AGENT_STATUS_FILE   = SCRIPT_DIR .. "agent_status.txt"
+local AGENT_MENU_DUMP     = SCRIPT_DIR .. "agent_menu_dump.txt"
+local agentMenuEnteredAt  = nil
+local agentLoadStage      = 0
+local agentStageAt        = 0.0
+local agentLastCheckAt    = 0.0
 
 tickets.init(SCRIPT_DIR, AUTO_DIR)
 
@@ -2120,9 +2127,137 @@ end
 
 log("v1.3 loaded! Press F1 in-game to open RanchDevTools menu.")
 
+local function checkAgentAutoLoad()
+    local now = os.clock()
+    if (now - agentLastCheckAt) < 0.35 then return end
+    agentLastCheckAt = now
+
+    -- Always process optional live eval file (works in MainMenu or in-game)
+    local evalFile = SCRIPT_DIR .. "agent_eval.lua"
+    local ef = io.open(evalFile, "r")
+    if ef then
+        ef:close()
+        local outLines = {}
+        _G.RDT_LOG = function(s) outLines[#outLines + 1] = tostring(s) end
+        local okE, resE = pcall(dofile, evalFile)
+        _G.RDT_LOG = nil
+        pcall(os.remove, evalFile)
+        if not okE then outLines[#outLines + 1] = "ERR:" .. tostring(resE) end
+        if resE ~= nil then outLines[#outLines + 1] = "RET:" .. tostring(resE) end
+        local of = io.open(SCRIPT_DIR .. "agent_eval_out.txt", "w")
+        if of then of:write(table.concat(outLines, "\n") .. "\n"); of:close() end
+    end
+
+    local f = io.open(AGENT_AUTOLOAD_FLAG, "r")
+    if not f then
+        agentMenuEnteredAt = nil
+        agentLoadStage = 0
+        agentStageAt = 0.0
+        return
+    end
+    local saveTarget = (f:read("*a") or ""):gsub("^\239\187\191", ""):gsub("^%s+", ""):gsub("%s+$", "")
+    f:close()
+    if saveTarget == "" then saveTarget = "test2" end
+
+    local pc, pawn, world = getPlayerContext()
+    local worldName = ""
+    if world and world:IsValid() then
+        pcall(function() worldName = tostring(world:GetFullName() or "") end)
+    end
+
+    if pawn and isMainCharacter(pawn) and worldName ~= "" and not string.find(string.lower(worldName), "menu", 1, true) then
+        local sf = io.open(AGENT_STATUS_FILE, "w")
+        if sf then
+            sf:write("INGAME:" .. worldName .. "\n")
+            sf:close()
+        end
+        pcall(os.remove, AGENT_AUTOLOAD_FLAG)
+        agentMenuEnteredAt = nil
+        agentLoadStage = 0
+        agentStageAt = 0.0
+        log("Agent auto-load complete: INGAME (" .. worldName .. ")")
+        return
+    end
+
+    if not world or not world:IsValid() then return end
+    if not agentMenuEnteredAt then
+        agentMenuEnteredAt = now
+        agentLoadStage = 0
+        agentStageAt = now
+        return
+    end
+    if (now - agentMenuEnteredAt) < 1.8 then return end
+
+    -- Stage 0: Click BT_LoadGame on W_MainMenu_C to populate W_Save_C
+    if agentLoadStage == 0 then
+        local mm = FindFirstOf("W_MainMenu_C")
+        if mm and mm:IsValid() and not isCDO(mm) then
+            local ok = pcall(function()
+                mm:BndEvt__W_MainMenu_BT_LoadGame_K2Node_ComponentBoundEvent_22_OnButtonPressedEvent__DelegateSignature()
+            end)
+            if ok then
+                agentLoadStage = 1
+                agentStageAt = now
+                log("Agent auto-load: opened Save screen.")
+            end
+        end
+        return
+    end
+
+    -- Stage 1: Wait briefly for ScrollBox_58 children, select matching saveTarget, click YesLoad
+    if agentLoadStage == 1 and (now - agentStageAt) >= 0.7 then
+        local ws = FindFirstOf("W_Save_C")
+        if ws and ws:IsValid() and not isCDO(ws) then
+            local sb = ws.ScrollBox_58
+            if sb and sb:IsValid() then
+                local cnt = 0
+                pcall(function() cnt = sb:GetChildrenCount() end)
+                local targetLower = string.lower(saveTarget)
+                local wantSav = string.sub(targetLower, -4) == ".sav" and targetLower or (targetLower .. ".sav")
+                local chosen = nil
+                local firstChild = nil
+                for i = 0, cnt - 1 do
+                    local ch = sb:GetChildAt(i)
+                    if ch and ch:IsValid() then
+                        if not firstChild then firstChild = ch end
+                        local sname = ""
+                        pcall(function() sname = string.lower(tostring(ch.SaveName and ch.SaveName:ToString() or "")) end)
+                        if sname == wantSav or sname == targetLower then
+                            chosen = ch
+                            break
+                        end
+                    end
+                end
+                chosen = chosen or firstChild
+                if chosen and chosen:IsValid() then
+                    pcall(function() ws.SelectedWidget = chosen end)
+                    local okLoad = pcall(function()
+                        ws:BndEvt__W_Save_BT_YesLoadCommon_K2Node_ComponentBoundEvent_0_OnButtonPressed__DelegateSignature()
+                    end)
+                    if okLoad then
+                        agentLoadStage = 2
+                        agentStageAt = now
+                        log("Agent auto-load: triggered load for save '" .. saveTarget .. "'.")
+                    end
+                end
+            end
+        elseif (now - agentStageAt) >= 3.0 then
+            agentLoadStage = 0
+            agentStageAt = now
+        end
+    elseif agentLoadStage == 2 and (now - agentStageAt) >= 20.0 then
+        local df = io.open(AGENT_MENU_DUMP, "w")
+        if df then df:write("LOAD_TIMEOUT world=" .. worldName .. "\n"); df:close() end
+        local sf = io.open(AGENT_STATUS_FILE, "w")
+        if sf then sf:write("TIMEOUT:" .. worldName .. "\n"); sf:close() end
+        pcall(os.remove, AGENT_AUTOLOAD_FLAG)
+    end
+end
+
 -- Main single-threaded Game-Thread tick (eliminates concurrent Lua VM access)
 local function runDevToolsTick()
     if tickInFlight then return end
+    pcall(checkAgentAutoLoad)
     local tObjCnt, tPtsCnt = tickets.getDraftCounts()
     local hasTicketPins = tickets.hasOverlayActive()
     local needWork = pending.toggleMenu or pending.escClose or pending.restoreInput

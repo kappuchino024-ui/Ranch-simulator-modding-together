@@ -36,6 +36,8 @@ local spawnedIdRegistry = {}   -- actorFName -> { id, key, site, dx_m, dy_m }
 local activeBuildLocId = nil   -- current locId during buildSiteFromLayout / stepPendingBuild
 local activeBuildJobs = {}     -- queue of chunked site build jobs
 local assetCache = {}          -- assetPath -> UObject cache
+local lockedVehicleAddrs = {}  -- actorAddr -> true (static non-drivable vehicles)
+local vehicleLockHooksRegistered = false
 local BUILD_TRACE_BATCH = 24
 local BUILD_SPAWN_BATCH = 12
 local loggedMissingAssets = {}
@@ -485,10 +487,43 @@ local function spawnStaticActor(world, x, y, z, yawDeg, meshPath, matPath, scale
     return actor
 end
 
-local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz, override)
-    local meshInfo = layouts.MESH_PATHS[spec.key]
-    if not meshInfo then return nil end
+local function ensureVehicleLockHooks()
+    if vehicleLockHooksRegistered then return end
+    vehicleLockHooksRegistered = true
 
+    pcall(function()
+        RegisterHook("/Game/AdvancedCars/PlayableVehicles/BP_AV_CarBase.BP_AV_CarBase_C:HiglightAndTextWithReturn", function() end, function(selfRef, charRef, compRef, retRef)
+            local a = selfRef and selfRef:get()
+            if not a or not a:IsValid() then return end
+            if lockedVehicleAddrs[a:GetAddress()] then
+                pcall(function() retRef:set(false) end)
+                pcall(function() a:EndOutline() end)
+            end
+        end)
+    end)
+
+    pcall(function()
+        RegisterHook("/Game/AdvancedCars/PlayableVehicles/BP_AV_CarBase.BP_AV_CarBase_C:VirtualInteractSequence", function(selfRef, hitCompRef, charRef, evIdxRef)
+            local a = selfRef and selfRef:get()
+            if not a or not a:IsValid() then return end
+            if lockedVehicleAddrs[a:GetAddress()] then
+                pcall(function() evIdxRef:set(255) end)
+            end
+        end)
+    end)
+
+    pcall(function()
+        RegisterHook("/Game/AdvancedCars/PlayableVehicles/BP_AV_CarBase.BP_AV_CarBase_C:Virtual_RPC_Interact", function(selfRef, charRef, idRef)
+            local a = selfRef and selfRef:get()
+            if not a or not a:IsValid() then return end
+            if lockedVehicleAddrs[a:GetAddress()] then
+                pcall(function() idRef:set(255) end)
+            end
+        end)
+    end)
+end
+
+local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz, override)
     local wx = (override and override.x) or (baseX + spec.dx)
     local wy = (override and override.y) or (baseY + spec.dy)
     local sc = spec.scale or 1.0
@@ -496,6 +531,87 @@ local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz, 
     local yaw = (override and override.yaw) or (spec.yaw or 0.0)
     local pitch = (override and override.pitch) or (spec.pitch or 0.0)
     local roll = (override and override.roll) or (spec.roll or 0.0)
+
+    if spec.bpClass then
+        local bpCls = loadClassBlocking(spec.bpClass)
+        if not bpCls then return nil end
+
+        local gz = preTracedGz
+        if gz == nil then
+            local gr = traceGround(world, wx, wy)
+            gz = (gr and gr.Z or fallbackZ)
+        end
+        local spawnZ = (override and override.z) or (gz + (spec.dz or 0.0) + (spec.bpLiftZ or 12.0))
+        local spawnLoc = { X = wx, Y = wy, Z = spawnZ }
+        local spawnRot = { Pitch = pitch, Yaw = yaw, Roll = roll }
+
+        local actor = nil
+        pcall(function()
+            local gs = StaticFindObject("/Script/Engine.Default__GameplayStatics")
+            local kml = StaticFindObject("/Script/Engine.KismetMathLibrary") or StaticFindObject("/Script/Engine.Default__KismetMathLibrary")
+            if gs and gs:IsValid() and kml and kml:IsValid() then
+                local xform = kml:MakeTransform(spawnLoc, spawnRot, { X = scX, Y = sc, Z = sc })
+                local def = gs:BeginDeferredActorSpawnFromClass(world, bpCls, xform, 1, CreateInvalidObject(), 0)
+                if def and def:IsValid() then
+                    pcall(function() def["Preview?"] = false end)
+                    pcall(function()
+                        if def.RamaSave and def.RamaSave:IsValid() then
+                            def.RamaSave.RamaSave_ShouldSaveActor = false
+                        end
+                    end)
+                    actor = gs:FinishSpawningActor(def, xform, 0) or def
+                end
+            end
+        end)
+        if not actor or not actor:IsValid() then
+            local ok, a = pcall(function() return world:SpawnActor(bpCls, spawnLoc, spawnRot) end)
+            if ok and a and a:IsValid() then actor = a end
+        end
+        if not actor or not actor:IsValid() then return nil end
+
+        pcall(function()
+            if actor.RamaSave and actor.RamaSave:IsValid() then
+                actor.RamaSave.RamaSave_ShouldSaveActor = false
+            end
+        end)
+
+        if spec.staticLocked then
+            local addr = actor:GetAddress()
+            if addr then lockedVehicleAddrs[addr] = true end
+            ensureVehicleLockHooks()
+            pcall(function() actor:SetHandbrakeInput(true) end)
+            pcall(function() actor.PassengerFR = actor end)
+            delayOnGameThread(850, function()
+                if not actor or not actor:IsValid() then return end
+                local isDead = false
+                pcall(function() isDead = actor:IsActorBeingDestroyed() end)
+                if isDead then return end
+                pcall(function() actor:SetHandbrakeInput(true) end)
+                pcall(function() actor:SetPhysics(false) end)
+                pcall(function()
+                    local vm = actor.VehicleMesh
+                    if vm and vm:IsValid() then
+                        vm:SetSimulatePhysics(false)
+                    end
+                end)
+                pcall(function() actor:SetActorTickEnabled(false) end)
+            end)
+        end
+
+        spawnedSiteActors[#spawnedSiteActors + 1] = actor
+        trackSiteActor(actor)
+        registerSpawnedId(actor, {
+            id   = spec.id or string.format("%s_%s_%.0f_%.0f", tostring(activeBuildLocId or "site"), tostring(spec.key or "bp"), (spec.dx or 0.0) / 100.0, (spec.dy or 0.0) / 100.0),
+            key  = spec.key,
+            site = activeBuildLocId,
+            dx_m = (spec.dx or 0.0) / 100.0,
+            dy_m = (spec.dy or 0.0) / 100.0,
+        })
+        return actor
+    end
+
+    local meshInfo = layouts.MESH_PATHS[spec.key]
+    if not meshInfo then return nil end
 
     local sm = loadAssetBlocking(meshInfo.path)
     local smaCls = StaticFindObject("/Script/Engine.StaticMeshActor")
@@ -1564,10 +1680,10 @@ local function getOrCreateMaskedGrassMid(world, origMat, maskMat, maskTex, cx, c
     end)
     pcall(function() mid:SetScalarParameterValue(FName("Brightness"), bright) end)
 
-    -- World-XY cutout window: [-100m..+150m] x [-90m..+90m] relative to Quarry center
+    -- World-XY cutout window: [-100m..+200m] x [-90m..+370m] relative to Quarry center
     pcall(function()
         mid:SetVectorParameterValue(FName("QuarryOriginXY"), { R = cx - 10000.0, G = cy - 9000.0, B = 0.0, A = 0.0 })
-        mid:SetVectorParameterValue(FName("QuarrySizeXY"), { R = 25000.0, G = 18000.0, B = 1.0, A = 1.0 })
+        mid:SetVectorParameterValue(FName("QuarrySizeXY"), { R = 30000.0, G = 46000.0, B = 1.0, A = 1.0 })
     end)
 
     grassMidCache[origFull] = mid
@@ -1588,7 +1704,7 @@ local function maskQuarryRoadGrass(world, pLoc)
     if not (cx and cy and px and py) then return end
 
     local dxP, dyP = px - cx, py - cy
-    if (dxP * dxP + dyP * dyP) > (26000.0 * 26000.0) then return end
+    if (dxP * dxP + dyP * dyP) > (52000.0 * 52000.0) then return end
 
     local now = os.clock()
     if (now - lastFoliageClearAt) < 2.0 then return end
@@ -1773,6 +1889,7 @@ function M.resetWorld()
     activeBuildLocId = nil
     activeBuildJobs = {}
     assetCache = {}
+    lockedVehicleAddrs = {}
     worldLocationActors = {}
     addedToMgr = {}
     clearedFoliageComps = {}
