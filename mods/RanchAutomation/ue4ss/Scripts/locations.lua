@@ -13,26 +13,36 @@ local function getScriptDir()
 end
 local RELOAD_FLAG_FILE = getScriptDir() .. "ranch_automation_reload.flag"
 local SPAWN_FLAG_FILE  = getScriptDir() .. "ranch_automation_spawn.flag"
+local SPAWNED_IDS_FILE = getScriptDir() .. "ranch_automation_spawned_ids.json"
+local EVAL_LUA_FILE    = getScriptDir() .. "ranch_automation_eval.lua"
+local EVAL_OUT_FILE    = getScriptDir() .. "ranch_automation_eval_out.txt"
 local devVeinSeq       = 0
 
 local M = {}
 
 local spawnedForWorldAddr = nil
 local markersHooked = false
+local markersSyncedOnce = false
 local worldLocationActors = {} -- locId -> AWorldLocation_C
 local addedToMgr = {}          -- mgrAddr -> { [locId] = true }
 local builtSites = {}          -- locId -> true
 local veinActors = {}          -- nodeId -> { actor=..., resId=... }
 local interactRegistry = {}    -- actorAddr -> descriptor table
 local spawnedSiteActors = {}   -- list of spawned site actors ignored by Landscape trace
+local spawnedSiteActorSet = {} -- actorAddr -> true (excluded from foliage clear)
 local siteActorsByLoc = {}     -- locId -> list of spawned site actors/lights for hot-reload
 local veinIdsByLoc = {}        -- locId -> list of vein nodeIds for hot-reload
+local spawnedIdRegistry = {}   -- actorFName -> { id, key, site, dx_m, dy_m }
 local activeBuildLocId = nil   -- current locId during buildSiteFromLayout / stepPendingBuild
 local activeBuildJobs = {}     -- queue of chunked site build jobs
 local assetCache = {}          -- assetPath -> UObject cache
 local BUILD_TRACE_BATCH = 24
 local BUILD_SPAWN_BATCH = 12
 local loggedMissingAssets = {}
+local clearedFoliageComps = {} -- compAddr -> true
+local lastFoliageClearAt = 0.0
+local grassMidCache = {}       -- origMatFullName -> MID
+local grassMidAddrSet = {}     -- MID GetAddress -> true
 
 local function delayOnGameThread(ms, fn)
     if ExecuteInGameThreadWithDelay then
@@ -47,6 +57,12 @@ local function delayOnGameThread(ms, fn)
 end
 
 local function trackSiteActor(actor)
+    if actor and actor:IsValid() then
+        local okA, addr = pcall(function() return actor:GetAddress() end)
+        if okA and addr then
+            spawnedSiteActorSet[addr] = true
+        end
+    end
     if activeBuildLocId and actor and actor:IsValid() then
         local bucket = siteActorsByLoc[activeBuildLocId]
         if not bucket then
@@ -55,6 +71,73 @@ local function trackSiteActor(actor)
         end
         bucket[#bucket + 1] = actor
     end
+end
+
+local function jsonEscape(s)
+    s = tostring(s or "")
+    s = s:gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\r", "\\r"):gsub("\n", "\\n"):gsub("\t", "\\t")
+    return '"' .. s .. '"'
+end
+
+local function registerSpawnedId(actor, info)
+    if not actor or not actor:IsValid() or not info then return end
+    local okFn, fn = pcall(function() return actor:GetFName():ToString() end)
+    if not okFn or not fn or fn == "" then return end
+    spawnedIdRegistry[fn] = {
+        id   = tostring(info.id or fn),
+        key  = tostring(info.key or "unknown"),
+        site = tostring(info.site or activeBuildLocId or "unknown"),
+        dx_m = tonumber(info.dx_m) or 0.0,
+        dy_m = tonumber(info.dy_m) or 0.0,
+    }
+end
+
+local function writeSpawnedIdsFile()
+    local f, err = io.open(SPAWNED_IDS_FILE, "w")
+    if not f then
+        print("[RanchAutomation] Failed to write spawned_ids.json: " .. tostring(err) .. "\n")
+        return false
+    end
+    local lines = { "{" }
+    lines[#lines + 1] = '  "centers": {'
+    local cKeys = { "scrapyard", "quarry", "saltflat", "mine" }
+    local cOut = {}
+    for _, locId in ipairs(cKeys) do
+        local pos = (surfaceLocations and surfaceLocations[locId]) or (layouts[locId] and layouts[locId].center)
+        if pos and pos.X and pos.Y and pos.Z then
+            cOut[#cOut + 1] = string.format(
+                '    %s: { "X": %.2f, "Y": %.2f, "Z": %.2f }',
+                jsonEscape(locId), pos.X, pos.Y, pos.Z
+            )
+        end
+    end
+    if #cOut > 0 then
+        lines[#lines + 1] = table.concat(cOut, ",\n")
+    end
+    lines[#lines + 1] = "  },"
+    lines[#lines + 1] = '  "actors": {'
+    local aNames = {}
+    for fn in pairs(spawnedIdRegistry) do
+        aNames[#aNames + 1] = fn
+    end
+    table.sort(aNames)
+    local aOut = {}
+    for i = 1, #aNames do
+        local fn = aNames[i]
+        local e = spawnedIdRegistry[fn]
+        aOut[#aOut + 1] = string.format(
+            '    %s: { "id": %s, "key": %s, "site": %s, "dx_m": %.2f, "dy_m": %.2f }',
+            jsonEscape(fn), jsonEscape(e.id), jsonEscape(e.key), jsonEscape(e.site), e.dx_m or 0.0, e.dy_m or 0.0
+        )
+    end
+    if #aOut > 0 then
+        lines[#lines + 1] = table.concat(aOut, ",\n")
+    end
+    lines[#lines + 1] = "  }"
+    lines[#lines + 1] = "}"
+    f:write(table.concat(lines, "\n") .. "\n")
+    f:close()
+    return true
 end
 
 local surfaceLocations = nil   -- { scrapyard=..., quarry=..., saltflat=..., mine=..., mineEntry=..., mineUnderground=... }
@@ -402,32 +485,41 @@ local function spawnStaticActor(world, x, y, z, yawDeg, meshPath, matPath, scale
     return actor
 end
 
-local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz)
+local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz, override)
     local meshInfo = layouts.MESH_PATHS[spec.key]
     if not meshInfo then return nil end
 
-    local wx = baseX + spec.dx
-    local wy = baseY + spec.dy
+    local wx = (override and override.x) or (baseX + spec.dx)
+    local wy = (override and override.y) or (baseY + spec.dy)
     local sc = spec.scale or 1.0
-    local gz = preTracedGz
-    if gz == nil then
-        local gr = traceGround(world, wx, wy)
-        gz = (gr and gr.Z or fallbackZ)
-    end
+    local scX = (override and override.scaleX) or sc
+    local yaw = (override and override.yaw) or (spec.yaw or 0.0)
+    local pitch = (override and override.pitch) or (spec.pitch or 0.0)
+    local roll = (override and override.roll) or (spec.roll or 0.0)
 
     local sm = loadAssetBlocking(meshInfo.path)
     local smaCls = StaticFindObject("/Script/Engine.StaticMeshActor")
     if not smaCls or not sm then return nil end
 
-    -- Snap exact mesh bottom (CUE4Parse minZ / ExtendedBounds fallback) flush onto Landscape
-    local bottomOffset = getMeshBottomOffset(sm, sc, meshInfo.minZ)
-    local spawnZ = (gz + (spec.dz or 0.0) - (spec.sink or 6.0)) - bottomOffset
+    local spawnZ
+    if override and override.z then
+        spawnZ = override.z
+    else
+        local gz = preTracedGz
+        if gz == nil then
+            local gr = traceGround(world, wx, wy)
+            gz = (gr and gr.Z or fallbackZ)
+        end
+        -- Snap exact mesh bottom (CUE4Parse minZ / ExtendedBounds fallback) flush onto Landscape
+        local bottomOffset = getMeshBottomOffset(sm, sc, meshInfo.minZ)
+        spawnZ = (gz + (spec.dz or 0.0) - (spec.sink or 6.0)) - bottomOffset
+    end
 
     local ok, actor = pcall(function()
         return world:SpawnActor(
             smaCls,
             { X = wx, Y = wy, Z = spawnZ },
-            { Pitch = spec.pitch or 0.0, Yaw = spec.yaw or 0.0, Roll = spec.roll or 0.0 }
+            { Pitch = pitch, Yaw = yaw, Roll = roll }
         )
     end)
     if not ok or not actor or not actor:IsValid() then return nil end
@@ -447,8 +539,8 @@ local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz)
                     end
                 end
             end
-            if math.abs(sc - 1.0) > 0.005 then
-                actor:SetActorScale3D({ X = sc, Y = sc, Z = sc })
+            if math.abs(scX - 1.0) > 0.001 or math.abs(sc - 1.0) > 0.005 then
+                actor:SetActorScale3D({ X = scX, Y = sc, Z = sc })
             end
             if spec.noColl then
                 comp:SetCollisionProfileName(FName("NoCollision"), false)
@@ -461,6 +553,13 @@ local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz)
 
     spawnedSiteActors[#spawnedSiteActors + 1] = actor
     trackSiteActor(actor)
+    registerSpawnedId(actor, {
+        id   = spec.id or string.format("%s_%s_%.0f_%.0f", tostring(activeBuildLocId or "site"), tostring(spec.key or "prop"), (spec.dx or 0.0) / 100.0, (spec.dy or 0.0) / 100.0),
+        key  = spec.key,
+        site = activeBuildLocId,
+        dx_m = (spec.dx or 0.0) / 100.0,
+        dy_m = (spec.dy or 0.0) / 100.0,
+    })
     return actor
 end
 
@@ -708,6 +807,14 @@ local function spawnVein(world, nodeId, resId, x, y, z, yawDeg, snapToGround, sc
         vBucket[#vBucket + 1] = nodeId
     end
     M.registerInteract(actor, { kind = "vein", nodeId = nodeId, resId = resId })
+    local c = activeBuildLocId and surfaceLocations and surfaceLocations[activeBuildLocId]
+    registerSpawnedId(actor, {
+        id   = nodeId,
+        key  = "VEIN_" .. tostring(resId),
+        site = activeBuildLocId or "world",
+        dx_m = c and ((x - c.X) / 100.0) or 0.0,
+        dy_m = c and ((y - c.Y) / 100.0) or 0.0,
+    })
     if isDep then
         setVeinDepleted(actor, true)
     end
@@ -878,12 +985,129 @@ local function enqueueSiteBuild(world, locId, pos, extraIgnore, isHotReload, des
         propsList = site.props or {},
         veinsList = site.veins or {},
         propGz = {},
+        propOverride = {},
         veinGz = {},
         phase = "trace_props",
         idx = 1,
         isHotReload = isHotReload == true,
         destroyedCount = destroyedCount or 0,
     }
+end
+
+local function atan2Safe(y, x)
+    if x > 0 then
+        return math.atan(y / x)
+    elseif x < 0 and y >= 0 then
+        return math.atan(y / x) + math.pi
+    elseif x < 0 and y < 0 then
+        return math.atan(y / x) - math.pi
+    elseif x == 0 and y > 0 then
+        return math.pi * 0.5
+    elseif x == 0 and y < 0 then
+        return -math.pi * 0.5
+    end
+    return 0.0
+end
+
+local function solveGuardrailChains(world, job)
+    local chains = {}
+    local chainOrder = {}
+    local props = job.propsList or {}
+    for i = 1, #props do
+        local spec = props[i]
+        if spec.chain and spec.j0x and spec.j0y and spec.j1x and spec.j1y then
+            if not chains[spec.chain] then
+                chains[spec.chain] = {}
+                chainOrder[#chainOrder + 1] = spec.chain
+            end
+            local list = chains[spec.chain]
+            list[#list + 1] = { idx = i, spec = spec }
+        end
+    end
+    if #chainOrder == 0 then return end
+
+    local H_RAIL_CM = 52.0
+    local BEAM_LEN_CM = 408.0
+    local degScale = 180.0 / math.pi
+
+    for _, cName in ipairs(chainOrder) do
+        local list = chains[cName]
+        local nBeams = #list
+        if nBeams >= 1 then
+            local nJ = nBeams + 1
+            local jx, jy = {}, {}
+            for k = 1, nBeams do
+                jx[k] = job.cx + list[k].spec.j0x
+                jy[k] = job.cy + list[k].spec.j0y
+            end
+            jx[nJ] = job.cx + list[nBeams].spec.j1x
+            jy[nJ] = job.cy + list[nBeams].spec.j1y
+
+            -- Trace real UE5 Landscape height at every joint (+-15cm shoulder lower envelope)
+            local gzMin = {}
+            for k = 1, nJ do
+                local km = math.max(1, k - 1)
+                local kp = math.min(nJ, k + 1)
+                local tx, ty = jx[kp] - jx[km], jy[kp] - jy[km]
+                local tlen = math.max(1.0, math.sqrt(tx * tx + ty * ty))
+                local nx, ny = -ty / tlen, tx / tlen
+
+                local bestZ = nil
+                for _, lat in ipairs({ 0.0, 15.0, -15.0 }) do
+                    local gr = traceGround(world, jx[k] + nx * lat, jy[k] + ny * lat, nil, nil, job.preIgnore)
+                    if gr and type(gr.Z) == "number" then
+                        if bestZ == nil or gr.Z < bestZ then
+                            bestZ = gr.Z
+                        end
+                    end
+                end
+                gzMin[k] = bestZ or job.cz
+            end
+
+            -- 35 passes lower-envelope smoothing clamped to [gz - 36cm, gz - 12cm]
+            local zSmooth = {}
+            for k = 1, nJ do zSmooth[k] = gzMin[k] - 16.0 end
+            for _ = 1, 35 do
+                local nxt = {}
+                nxt[1] = math.max(gzMin[1] - 36.0, math.min(gzMin[1] - 12.0, zSmooth[1]))
+                for k = 2, nJ - 1 do
+                    local sm = 0.25 * zSmooth[k - 1] + 0.50 * zSmooth[k] + 0.25 * zSmooth[k + 1]
+                    nxt[k] = math.max(gzMin[k] - 36.0, math.min(gzMin[k] - 12.0, sm))
+                end
+                nxt[nJ] = math.max(gzMin[nJ] - 36.0, math.min(gzMin[nJ] - 12.0, zSmooth[nJ]))
+                zSmooth = nxt
+            end
+
+            -- Exact W-beam bolt curve B_k = (jx, jy, zSmooth + 52cm)
+            local bz = {}
+            for k = 1, nJ do bz[k] = zSmooth[k] + H_RAIL_CM end
+
+            for k = 1, nBeams do
+                local dx = jx[k + 1] - jx[k]
+                local dy = jy[k + 1] - jy[k]
+                local dz = bz[k + 1] - bz[k]
+                local L_xy = math.sqrt(dx * dx + dy * dy)
+                local L_3d = math.sqrt(dx * dx + dy * dy + dz * dz)
+                local yawRad = atan2Safe(dy, dx)
+                local pitchRad = atan2Safe(dz, math.max(1.0, L_xy))
+
+                local px = jx[k] + H_RAIL_CM * math.sin(pitchRad) * math.cos(yawRad)
+                local py = jy[k] + H_RAIL_CM * math.sin(pitchRad) * math.sin(yawRad)
+                local pz = bz[k] - H_RAIL_CM * math.cos(pitchRad)
+                local scaleX = math.max(0.92, math.min(1.12, L_3d / BEAM_LEN_CM))
+
+                job.propOverride[list[k].idx] = {
+                    x = px,
+                    y = py,
+                    z = pz,
+                    yaw = yawRad * degScale,
+                    pitch = pitchRad * degScale,
+                    roll = 0.0,
+                    scaleX = scaleX,
+                }
+            end
+        end
+    end
 end
 
 function M.stepPendingBuild(world)
@@ -898,11 +1122,14 @@ function M.stepPendingBuild(world)
             local last = math.min(#props, job.idx + BUILD_TRACE_BATCH - 1)
             for i = job.idx, last do
                 local spec = props[i]
-                local gr = traceGround(world, job.cx + spec.dx, job.cy + spec.dy, nil, nil, job.preIgnore)
-                job.propGz[i] = (gr and gr.Z or job.cz)
+                if not spec.chain then
+                    local gr = traceGround(world, job.cx + spec.dx, job.cy + spec.dy, nil, nil, job.preIgnore)
+                    job.propGz[i] = (gr and gr.Z or job.cz)
+                end
             end
             job.idx = last + 1
             if job.idx > #props then
+                solveGuardrailChains(world, job)
                 job.phase = "trace_veins"
                 job.idx = 1
             end
@@ -923,7 +1150,7 @@ function M.stepPendingBuild(world)
             local props = job.propsList
             local last = math.min(#props, job.idx + BUILD_SPAWN_BATCH - 1)
             for i = job.idx, last do
-                spawnPropSpec(world, job.cx, job.cy, job.cz, props[i], job.propGz[i])
+                spawnPropSpec(world, job.cx, job.cy, job.cz, props[i], job.propGz[i], job.propOverride and job.propOverride[i])
             end
             job.idx = last + 1
             if job.idx > #props then
@@ -947,8 +1174,15 @@ function M.stepPendingBuild(world)
         elseif job.phase == "finish" then
             finishSiteLightsAndMine(world, job.locId, job.cx, job.cy, job.cz, job.site, job.preIgnore)
             builtSites[job.locId] = true
+            writeSpawnedIdsFile()
             table.remove(activeBuildJobs, 1)
 
+            if job.locId == "quarry" then
+                clearedFoliageComps = {}
+                lastFoliageClearAt = 0.0
+                grassMidCache = {}
+                grassMidAddrSet = {}
+            end
             local pCnt = #job.propsList
             local vCnt = #job.veinsList
             local meta = config.LOCATIONS_META[job.locId]
@@ -983,19 +1217,20 @@ local function tryRegisterWorldMapHooks(mgr)
     markersHooked = true
     pcall(function()
         RegisterHook(clsPath .. ":AddMarkers", function()
-            delayOnGameThread(60, function() M.syncWorldMapMarkers() end)
+            delayOnGameThread(60, function() M.syncWorldMapMarkers(true) end)
         end)
     end)
     pcall(function()
         RegisterHook(clsPath .. ":ToggleOn", function()
-            delayOnGameThread(60, function() M.syncWorldMapMarkers() end)
+            delayOnGameThread(60, function() M.syncWorldMapMarkers(true) end)
         end)
     end)
     print("[RanchAutomation] Hooked WorldMap Manager (" .. clsPath .. ")\n")
 end
 
-function M.syncWorldMapMarkers()
+function M.syncWorldMapMarkers(force)
     if not next(worldLocationActors) then return end
+    if markersHooked and markersSyncedOnce and not force then return end
     local mgrs = FindAllOf("C_Manager-WorldMap_C")
     if not mgrs then return end
     for i = 1, #mgrs do
@@ -1016,6 +1251,7 @@ function M.syncWorldMapMarkers()
                 end
             end
             if addedAny then
+                markersSyncedOnce = true
                 pcall(function() mgr:UpdateMarkers() end)
                 print("[RanchAutomation] Synced 4 custom markers onto WorldMap.\n")
             end
@@ -1082,12 +1318,19 @@ function M.ensureWorldSpawned(world)
     veinActors = {}
     interactRegistry = {}
     spawnedSiteActors = {}
+    spawnedSiteActorSet = {}
     siteActorsByLoc = {}
     veinIdsByLoc = {}
+    spawnedIdRegistry = {}
     activeBuildLocId = nil
     activeBuildJobs = {}
     assetCache = {}
     addedToMgr = {}
+    markersSyncedOnce = false
+    clearedFoliageComps = {}
+    lastFoliageClearAt = 0.0
+    grassMidCache = {}
+    grassMidAddrSet = {}
 
     surfaceLocations = {
         scrapyard = locs.scrapyard,
@@ -1127,6 +1370,9 @@ function M.rebuildSite(world, locId)
         end
     end
     if next(removedSet) then
+        for addr in pairs(removedSet) do
+            spawnedSiteActorSet[addr] = nil
+        end
         local kept = {}
         for i = 1, #spawnedSiteActors do
             local a = spawnedSiteActors[i]
@@ -1149,6 +1395,17 @@ function M.rebuildSite(world, locId)
     siteActorsByLoc[locId] = nil
     veinIdsByLoc[locId] = nil
     builtSites[locId] = nil
+    if locId == "quarry" then
+        clearedFoliageComps = {}
+        lastFoliageClearAt = 0.0
+        grassMidCache = {}
+        grassMidAddrSet = {}
+    end
+    for fn, entry in pairs(spawnedIdRegistry) do
+        if entry.site == locId then
+            spawnedIdRegistry[fn] = nil
+        end
+    end
 
     -- Reload site_layouts.lua directly from disk via dofile (bypasses any UE4SS require cache)
     local layoutFile = getScriptDir() .. "site_layouts.lua"
@@ -1180,6 +1437,231 @@ function M.rebuildSite(world, locId)
 
     enqueueSiteBuild(world, locId, pos, bucket, true, destroyedCount)
     return true
+end
+
+local function safeNum(v)
+    if type(v) == "number" then return v end
+    if v == nil then return nil end
+    local ok, n = pcall(tonumber, v)
+    if ok and type(n) == "number" then return n end
+    return nil
+end
+
+local function safeVec3(v)
+    if not v then return nil, nil, nil end
+    local ok, x, y, z = pcall(function()
+        return safeNum(v.X), safeNum(v.Y), safeNum(v.Z)
+    end)
+    if not ok then return nil, nil, nil end
+    return x, y, z
+end
+
+local function forEachArray(arr, fn)
+    if not arr then return end
+    local ok = pcall(function()
+        arr:ForEach(function(_, elem)
+            local obj = nil
+            local okG, v = pcall(function() return elem:get() end)
+            if okG then obj = v else obj = elem end
+            if obj ~= nil then fn(obj) end
+        end)
+    end)
+    if not ok then
+        pcall(function()
+            for i = 1, #arr do
+                if arr[i] ~= nil then fn(arr[i]) end
+            end
+        end)
+    end
+end
+
+local QUARRY_VEG_MESH_TOKENS = {
+    "dryground", "grassground", "shrub", "grass_set",
+    "scatter", "flatleaf", "clovers", "grounddebris"
+}
+
+local function isQuarryVegMesh(smName)
+    local low = string.lower(smName or "")
+    for _, tok in ipairs(QUARRY_VEG_MESH_TOKENS) do
+        if string.find(low, tok, 1, true) then
+            return true
+        end
+    end
+    return false
+end
+
+local function getOrCreateMaskedGrassMid(world, origMat, maskMat, maskTex, cx, cy)
+    if not (origMat and origMat:IsValid() and maskMat and maskTex) then return nil end
+    local origFull = ""
+    pcall(function() origFull = origMat:GetFullName() end)
+    if origFull == "" then return nil end
+
+    local cached = grassMidCache[origFull]
+    if cached and cached:IsValid() then return cached end
+
+    local kml = StaticFindObject("/Script/Engine.Default__KismetMaterialLibrary")
+    if not kml then return nil end
+
+    local okM, mid = pcall(function()
+        return kml:CreateDynamicMaterialInstance(world, maskMat, FName("None"), 0)
+    end)
+    if not okM or not mid or not mid:IsValid() then
+        okM, mid = pcall(function()
+            return kml:CreateDynamicMaterialInstance(world, maskMat, FName("None"))
+        end)
+    end
+    if not okM or not mid or not mid:IsValid() then return nil end
+
+    -- Copy primary diffuse + alpha cutout texture from vanilla vegetation MI
+    local diffTex = nil
+    pcall(function()
+        forEachArray(origMat.TextureParameterValues, function(tp)
+            local pn = ""
+            pcall(function() pn = string.lower((tp.ParameterInfo.Name:ToString() or "")):gsub("^%s*(.-)%s*$", "%1") end)
+            if pn == "bco" or pn == "albedo" or pn == "basecolor" or pn == "basecolortex" then
+                pcall(function()
+                    if tp.ParameterValue and tp.ParameterValue:IsValid() then
+                        diffTex = tp.ParameterValue
+                    end
+                end)
+            end
+        end)
+    end)
+    if diffTex and diffTex:IsValid() then
+        pcall(function() mid:SetTextureParameterValue(FName("BaseColorTex"), diffTex) end)
+    end
+    pcall(function() mid:SetTextureParameterValue(FName("RoadMaskTex"), maskTex) end)
+
+    -- Copy tint & brightness safely (skip M_Foliage's dark BaseColorTint)
+    local tintR, tintG, tintB = 1.0, 1.0, 1.0
+    pcall(function()
+        forEachArray(origMat.VectorParameterValues, function(vp)
+            local pn = ""
+            pcall(function() pn = string.lower((vp.ParameterInfo.Name:ToString() or "")):gsub("^%s*(.-)%s*$", "%1") end)
+            if pn == "colortint" or pn == "albedo color tint (base)" then
+                pcall(function()
+                    local c = vp.ParameterValue
+                    tintR = safeNum(c.R) or 1.0
+                    tintG = safeNum(c.G) or 1.0
+                    tintB = safeNum(c.B) or 1.0
+                end)
+            end
+        end)
+    end)
+    pcall(function()
+        mid:SetVectorParameterValue(FName("TintColor"), { R = tintR, G = tintG, B = tintB, A = 1.0 })
+    end)
+
+    local bright = 1.0
+    pcall(function()
+        forEachArray(origMat.ScalarParameterValues, function(sp)
+            local pn = ""
+            pcall(function() pn = string.lower((sp.ParameterInfo.Name:ToString() or "")):gsub("^%s*(.-)%s*$", "%1") end)
+            if pn == "colorbrightness" then
+                bright = safeNum(sp.ParameterValue) or 1.0
+            end
+        end)
+    end)
+    pcall(function() mid:SetScalarParameterValue(FName("Brightness"), bright) end)
+
+    -- World-XY cutout window: [-100m..+150m] x [-90m..+90m] relative to Quarry center
+    pcall(function()
+        mid:SetVectorParameterValue(FName("QuarryOriginXY"), { R = cx - 10000.0, G = cy - 9000.0, B = 0.0, A = 0.0 })
+        mid:SetVectorParameterValue(FName("QuarrySizeXY"), { R = 25000.0, G = 18000.0, B = 1.0, A = 1.0 })
+    end)
+
+    grassMidCache[origFull] = mid
+    pcall(function()
+        local addr = mid:GetAddress()
+        if addr then grassMidAddrSet[addr] = true end
+    end)
+    return mid
+end
+
+local function maskQuarryRoadGrass(world, pLoc)
+    if builtSites.quarry ~= true then return end
+    local qSite = layouts and layouts.quarry
+    local qPos = state.data.locations and state.data.locations.quarry
+    local cx = safeNum(qPos and qPos.X) or safeNum(qSite and qSite.center and qSite.center.X)
+    local cy = safeNum(qPos and qPos.Y) or safeNum(qSite and qSite.center and qSite.center.Y)
+    local px, py = safeVec3(pLoc)
+    if not (cx and cy and px and py) then return end
+
+    local dxP, dyP = px - cx, py - cy
+    if (dxP * dxP + dyP * dyP) > (26000.0 * 26000.0) then return end
+
+    local now = os.clock()
+    if (now - lastFoliageClearAt) < 2.0 then return end
+    lastFoliageClearAt = now
+
+    local maskMat = loadAssetBlocking("/Game/Mods/RanchAutomation/M_QuarryGrassMasked.M_QuarryGrassMasked")
+    local maskTex = loadAssetBlocking("/Game/Mods/RanchAutomation/T_QuarryRoadMask.T_QuarryRoadMask")
+    if not (maskMat and maskMat:IsValid() and maskTex and maskTex:IsValid()) then return end
+
+    local t0 = os.clock()
+    local proxies = FindAllOf("LandscapeProxy")
+    if not proxies then return end
+
+    local totalComps = 0
+    local maskedComps = 0
+    for pi = 1, #proxies do
+        local pxActor = proxies[pi]
+        if pxActor and pxActor:IsValid() and not isCDO(pxActor) then
+            pcall(function()
+                forEachArray(pxActor.FoliageComponents, function(fc)
+                    if fc and fc:IsValid() then
+                        totalComps = totalComps + 1
+                        local skipFast = false
+                        pcall(function()
+                            local m0 = fc:GetMaterial(0)
+                            if m0 and m0:IsValid() then
+                                local m0A = m0:GetAddress()
+                                if m0A and grassMidAddrSet[m0A] then
+                                    skipFast = true
+                                end
+                            end
+                        end)
+                        if not skipFast then
+                            local smN = ""
+                            pcall(function()
+                                local sm = fc.StaticMesh
+                                if sm and sm:IsValid() then smN = sm:GetFName():ToString() end
+                            end)
+                            if isQuarryVegMesh(smN) then
+                                local numM = 1
+                                pcall(function() numM = fc:GetNumMaterials() or 1 end)
+                                local didSwap = false
+                                for mi = 0, math.max(0, numM - 1) do
+                                    local origMat = nil
+                                    pcall(function() origMat = fc:GetMaterial(mi) end)
+                                    if origMat and origMat:IsValid() then
+                                        local mA = nil
+                                        pcall(function() mA = origMat:GetAddress() end)
+                                        if not (mA and grassMidAddrSet[mA]) then
+                                            local mid = getOrCreateMaskedGrassMid(world, origMat, maskMat, maskTex, cx, cy)
+                                            if mid then
+                                                pcall(function() fc:SetMaterial(mi, mid) end)
+                                                didSwap = true
+                                            end
+                                        end
+                                    end
+                                end
+                                if didSwap then
+                                    maskedComps = maskedComps + 1
+                                end
+                            end
+                        end
+                    end
+                end)
+            end)
+        end
+    end
+
+    if maskedComps > 0 then
+        local dtMs = (os.clock() - t0) * 1000.0
+        print(string.format("[RanchAutomation] Masked %d/%d Landscape grass components (0-lag GPU mask, %.2fms)\n",
+            maskedComps, totalComps, dtMs))
+    end
 end
 
 function M.ensureNearbySitesBuilt(world, pawn)
@@ -1223,6 +1705,33 @@ function M.ensureNearbySitesBuilt(world, pawn)
         end
     end
 
+    local ef = io.open(EVAL_LUA_FILE, "r")
+    if ef then
+        ef:close()
+        local outLines = {}
+        _G.RA_DEV = {
+            world = world,
+            pawn = pawn,
+            layouts = layouts,
+            state = state,
+            locations = M,
+            log = function(s) outLines[#outLines + 1] = tostring(s) end,
+        }
+        local okE, resE = pcall(dofile, EVAL_LUA_FILE)
+        _G.RA_DEV = nil
+        pcall(os.remove, EVAL_LUA_FILE)
+        if not okE then
+            outLines[#outLines + 1] = "ERROR: " .. tostring(resE)
+        elseif resE ~= nil then
+            outLines[#outLines + 1] = "RETURN: " .. tostring(resE)
+        end
+        local of = io.open(EVAL_OUT_FILE, "w")
+        if of then
+            of:write(table.concat(outLines, "\n") .. "\n")
+            of:close()
+        end
+    end
+
     local locs = state.data.locations
     for _, locId in ipairs({ "scrapyard", "quarry", "saltflat", "mine" }) do
         local pos = locs[locId]
@@ -1246,21 +1755,30 @@ function M.ensureNearbySitesBuilt(world, pawn)
             end
         end
     end
+
+    maskQuarryRoadGrass(world, pLoc)
 end
 
 function M.resetWorld()
     spawnedForWorldAddr = nil
+    markersSyncedOnce = false
     builtSites = {}
     veinActors = {}
     interactRegistry = {}
     spawnedSiteActors = {}
+    spawnedSiteActorSet = {}
     siteActorsByLoc = {}
     veinIdsByLoc = {}
+    spawnedIdRegistry = {}
     activeBuildLocId = nil
     activeBuildJobs = {}
     assetCache = {}
     worldLocationActors = {}
     addedToMgr = {}
+    clearedFoliageComps = {}
+    lastFoliageClearAt = 0.0
+    grassMidCache = {}
+    grassMidAddrSet = {}
     surfaceLocations = nil
 end
 

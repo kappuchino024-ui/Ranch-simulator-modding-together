@@ -5,6 +5,7 @@
 local config = require("config")
 local catalog = require("catalog")
 local ui = require("ui")
+local tickets = require("tickets")
 
 local function getScriptDir()
     local info = debug.getinfo(1, "S")
@@ -22,6 +23,8 @@ local AUTO_CATALOG_FILE = AUTO_DIR .. "ranch_automation_prop_catalog.json"
 local AUTO_STATE_FILE   = AUTO_DIR .. "ranch_automation_state.json"
 local AUTO_RELOAD_FLAG  = AUTO_DIR .. "ranch_automation_reload.flag"
 local AUTO_SPAWN_FLAG   = AUTO_DIR .. "ranch_automation_spawn.flag"
+
+tickets.init(SCRIPT_DIR, AUTO_DIR)
 
 local function log(msg)
     print("[RanchDevTools] " .. tostring(msg) .. "\n")
@@ -59,15 +62,20 @@ local state = {
 }
 
 local pending = {
-    toggleMenu   = false,
-    escClose     = false,
-    restoreInput = false,
-    erase        = false,
-    undo         = false,
-    buildAim     = false,
-    toggleFly    = false,
-    inspect      = false,
-    toggleHideHud= false,
+    toggleMenu    = false,
+    escClose      = false,
+    restoreInput  = false,
+    erase         = false,
+    undo          = false,
+    buildAim      = false,
+    toggleFly     = false,
+    inspect       = false,
+    toggleHideHud = false,
+    ticketPickObj = false,
+    ticketAddPt   = false,
+    ticketOpenTab = false,
+    ticketRadUp   = false,
+    ticketRadDown = false,
 }
 
 local UNDO_MAX = 25
@@ -89,6 +97,7 @@ local lastHudCheck = 0
 local lastAmmoCheck = 0
 local lastVisCheck = 0
 local lastHideHudCheck = 0
+local lastOverlayHadPins = false
 local hiddenAttachedActors = {}
 local hiddenHudWidgets = {}
 local customWaypoints = { [1] = nil, [2] = nil }
@@ -236,7 +245,7 @@ local function resolveHitActor(obj)
     return nil
 end
 
-local function traceUnderCrosshair(maxDist)
+local function traceUnderCrosshair(maxDist, traceComplex)
     local pc, pawn, world = getPlayerContext()
     if not pc or not world then return nil end
     local okC, camMgr = pcall(function() return pc.PlayerCameraManager end)
@@ -260,24 +269,33 @@ local function traceUnderCrosshair(maxDist)
         ignoreList[1] = pawn
     end
 
+    local useComplex = (traceComplex == true)
     local hitRes = {}
     local zeroCol = { R = 0, G = 0, B = 0, A = 0 }
-    local okTrace, wasHit = pcall(function()
-        return ksl:LineTraceSingle(
-            world,
-            startLoc,
-            endLoc,
-            0,      -- ETraceTypeQuery::TraceTypeQuery1 (Visibility)
-            false,  -- bTraceComplex
-            ignoreList,
-            0,      -- EDrawDebugTrace::None
-            hitRes,
-            true,
-            zeroCol,
-            zeroCol,
-            0.0
-        )
-    end)
+    local function doTrace(complex)
+        hitRes = {}
+        return pcall(function()
+            return ksl:LineTraceSingle(
+                world,
+                startLoc,
+                endLoc,
+                0,      -- ETraceTypeQuery::TraceTypeQuery1 (Visibility)
+                complex,
+                ignoreList,
+                0,      -- EDrawDebugTrace::None
+                hitRes,
+                true,
+                zeroCol,
+                zeroCol,
+                0.0
+            )
+        end)
+    end
+
+    local okTrace, wasHit = doTrace(useComplex)
+    if useComplex and (not okTrace or not wasHit) then
+        okTrace, wasHit = doTrace(false)
+    end
 
     if not okTrace or not wasHit then return nil end
 
@@ -1071,11 +1089,12 @@ local function isPausedGame(world)
     return paused
 end
 
-local function isProtectedMenuWidget(w, menuAddr, hudAddr)
+local function isProtectedMenuWidget(w, menuAddr, hudAddr, overlayAddr)
     local okA, addr = pcall(function() return w:GetAddress() end)
     if not okA or not addr then return true end
     if menuAddr and addr == menuAddr then return true end
     if hudAddr and addr == hudAddr then return true end
+    if overlayAddr and addr == overlayAddr then return true end
     local okN, fn = pcall(function() return w:GetFullName() or "" end)
     if not okN or not fn then return true end
     local lo = string.lower(fn)
@@ -1094,17 +1113,19 @@ local function applyHideHud(pc, world)
         end
     end)
     ui.updateHud("", "", false)
+    ui.updateTicketOverlay(pc, world, nil)
     if isPausedGame(world) then return end
 
-    local menuW, hudW = ui.getOwnWidgets()
-    local menuAddr = (menuW and menuW:IsValid()) and menuW:GetAddress() or nil
-    local hudAddr  = (hudW and hudW:IsValid()) and hudW:GetAddress() or nil
+    local menuW, hudW, overlayW = ui.getOwnWidgets()
+    local menuAddr    = (menuW and menuW:IsValid()) and menuW:GetAddress() or nil
+    local hudAddr     = (hudW and hudW:IsValid()) and hudW:GetAddress() or nil
+    local overlayAddr = (overlayW and overlayW:IsValid()) and overlayW:GetAddress() or nil
 
     local widgets = FindAllOf("UserWidget")
     if not widgets then return end
     for i = 1, #widgets do
         local w = widgets[i]
-        if w and w:IsValid() and not isCDO(w) and not isProtectedMenuWidget(w, menuAddr, hudAddr) then
+        if w and w:IsValid() and not isCDO(w) and not isProtectedMenuWidget(w, menuAddr, hudAddr, overlayAddr) then
             local okV, vis = pcall(function() return w:GetVisibility() end)
             if okV and (vis == 0 or vis == 3 or vis == 4) then
                 local okA, addr = pcall(function() return w:GetAddress() end)
@@ -1759,7 +1780,7 @@ end
 -- 6. INSPECTOR (F5) & HUD BADGE
 -- ============================================================================
 local function inspectTarget(writeLog)
-    local hit = traceUnderCrosshair(config.InspectTraceDist)
+    local hit = traceUnderCrosshair(config.InspectTraceDist, true)
     if not hit or not hit.actor then
         local msg = "Инспектор: под прицелом нет объекта."
         ui.updateInspectorText(msg)
@@ -1778,9 +1799,11 @@ local function inspectTarget(writeLog)
     pcall(function() rot = a:K2_GetActorRotation() end)
 
     local erasable, eraseNote = classifyAndCheckErase(a)
+    local meta = tickets.lookupActorMeta(a)
+    local idLine = (meta and meta.ra_id) and ("\nRA_ID: " .. tostring(meta.ra_id) .. " (" .. tostring(meta.site or "?") .. ")") or ""
     local summary = string.format(
-        "Класс: %s\nПолный класс: %s\nОбъект: %s\nДистанция: %.1f м | Ластик: %s\nXYZ: %.1f, %.1f, %.1f\nRot: P=%.1f Y=%.1f R=%.1f",
-        clsName, fullCls, objName, hit.distM,
+        "Класс: %s\nПолный класс: %s\nОбъект: %s%s\nДистанция: %.1f м | Ластик: %s\nXYZ: %.1f, %.1f, %.1f\nRot: P=%.1f Y=%.1f R=%.1f",
+        clsName, fullCls, objName, idLine, hit.distM,
         erasable and ("МОЖНО (" .. eraseNote .. ")") or ("НЕТ (" .. eraseNote .. ")"),
         loc.X, loc.Y, loc.Z, rot.Pitch, rot.Yaw, rot.Roll
     )
@@ -1794,6 +1817,97 @@ local function inspectTarget(writeLog)
         end
         notify(string.format("Инспектор -> %s (%.1f м) записано в inspector_log.txt", clsName, hit.distM))
     end
+end
+
+-- ============================================================================
+-- 6.5 DEV TICKETS (F7 = Object ID, F8 = Area Point, F9 = Ticket Tab)
+-- ============================================================================
+local function getCameraPov()
+    local pc, pawn = getPlayerContext()
+    if not pc then return nil end
+    local kml = StaticFindObject("/Script/Engine.Default__KismetMathLibrary")
+    local loc, rot, fwd = nil, { Pitch = 0, Yaw = 0, Roll = 0 }, { X = 1, Y = 0, Z = 0 }
+    pcall(function()
+        local cm = pc.PlayerCameraManager
+        if cm and cm:IsValid() then
+            loc = cm:GetCameraLocation()
+            rot = cm:GetCameraRotation()
+            if kml and kml:IsValid() then
+                fwd = kml:GetForwardVector(rot)
+            end
+        end
+    end)
+    if not loc and pawn and pawn:IsValid() then
+        pcall(function() loc = pawn:K2_GetActorLocation() end)
+    end
+    if not loc then return nil end
+    return { loc = loc, rot = rot, fwd = fwd }
+end
+
+local function ticketPickObject()
+    local hit = traceUnderCrosshair(config.TicketTraceDist or 30000.0, true)
+    local _, msg = tickets.pickObject(hit)
+    ui.refreshTicketUi()
+    notify(msg)
+end
+
+local function ticketAddPoint()
+    local hit = traceUnderCrosshair(config.TicketTraceDist or 30000.0, true)
+    local _, msg = tickets.addAreaPoint(hit)
+    ui.refreshTicketUi()
+    notify(msg)
+end
+
+local function ticketSaveAction(commentText)
+    local ctx = getCameraPov()
+    local aim = traceUnderCrosshair(config.TicketTraceDist or 30000.0, true)
+    local ok, msg, needShot = tickets.saveTicket(ctx, aim, commentText)
+    if ok then
+        ui.clearTicketComment()
+        ui.refreshTicketUi()
+        notify(msg)
+        if needShot then
+            local pc, _, world = getPlayerContext()
+            if pc and world then
+                ui.setMenuOpen(pc, world, false, false)
+            end
+            delayOnGameThread(120, function()
+                local cpc = select(1, getPlayerContext())
+                if cpc and cpc:IsValid() then
+                    pcall(function() cpc:ConsoleCommand(FText("Shot"), true) end)
+                end
+            end)
+        end
+    else
+        notify(msg)
+    end
+end
+
+local function teleportToTicket(ticketId)
+    local tgt = tickets.getTeleportTarget(ticketId)
+    if not tgt then
+        notify("У тикета нет сохранённых координат.")
+        return
+    end
+    if not state.flyMode then
+        toggleFly()
+    end
+    local ok = teleportPawnTo(tgt.loc)
+    local pc, _, world = getPlayerContext()
+    if ok and pc and pc:IsValid() then
+        pcall(function()
+            pc:SetControlRotation({
+                Pitch = tgt.rot.Pitch or -35.0,
+                Yaw   = tgt.rot.Yaw or 0.0,
+                Roll  = 0.0,
+            })
+        end)
+    end
+    tickets.setPreviewTicket(ticketId)
+    if pc and world then
+        ui.setMenuOpen(pc, world, false, false)
+    end
+    notify(string.format("Телепорт к %s (F9 — сменить статус)", tostring(tgt.label)))
 end
 
 local function updateHudLive()
@@ -1816,6 +1930,8 @@ local function updateHudLive()
         badges[#badges + 1] = string.format("[SPEED %.1fx]", state.speedMult)
     end
     if state.hudInspector then badges[#badges + 1] = "[ИНСПЕКТОР]" end
+    local ticketBadge = tickets.getHudBadgeText()
+    if ticketBadge then badges[#badges + 1] = "[" .. ticketBadge .. "]" end
 
     local now = os.clock()
     if hudFlashText ~= "" then
@@ -1834,15 +1950,18 @@ local function updateHudLive()
 
     local targetLine = ""
     if state.eraserMode or state.hudInspector then
-        local hit = traceUnderCrosshair(config.EraserTraceDist)
+        local maxD = state.eraserMode and config.EraserTraceDist or (config.InspectTraceDist or 10000.0)
+        local hit = traceUnderCrosshair(maxD, not state.eraserMode)
         if hit and hit.actor then
             local cname = shortClassName(hit.actor)
+            local meta = tickets.lookupActorMeta(hit.actor)
+            local raTag = (meta and meta.ra_id) and (" [ID: " .. tostring(meta.ra_id) .. "]") or ""
             local okErase, reason = classifyAndCheckErase(hit.actor)
             if state.eraserMode then
-                targetLine = string.format("Цель: %s (%.1f м) [%s]", cname, hit.distM, okErase and ("F2 УДАЛИТЬ: " .. reason) or reason)
+                targetLine = string.format("Цель: %s%s (%.1f м) [%s]", cname, raTag, hit.distM, okErase and ("F2 УДАЛИТЬ: " .. reason) or reason)
             else
                 local loc = hit.actor:K2_GetActorLocation()
-                targetLine = string.format("%s (%.1f м) | XYZ: %.0f, %.0f, %.0f", cname, hit.distM, loc.X, loc.Y, loc.Z)
+                targetLine = string.format("%s%s (%.1f м) | XYZ: %.0f, %.0f, %.0f", cname, raTag, hit.distM, loc.X, loc.Y, loc.Z)
             end
         end
     end
@@ -1902,6 +2021,49 @@ ui.init(catalog, {
         notify("HUD-инспектор: " .. (state.hudInspector and "ВКЛ" or "ВЫКЛ"))
     end,
     inspectTarget        = inspectTarget,
+    getTicketSummary     = function() return tickets.getSummaryText() end,
+    getTicketCount       = function() return tickets.getTicketCount() end,
+    ticketReload         = function()
+        local n = tickets.reloadTickets()
+        return n
+    end,
+    getTicketList        = function(f) return tickets.getTicketsFiltered(f) end,
+    getTicketDetail      = function(id) return tickets.getTicketDetailText(id) end,
+    getTicketById        = function(id) return tickets.getTicketById(id) end,
+    ticketSetStatus      = function(id, st)
+        local _, m = tickets.setTicketStatus(id, st)
+        ui.refreshTicketUi()
+        notify(m)
+    end,
+    ticketDeleteById     = function(id)
+        local _, m = tickets.deleteTicketById(id)
+        ui.refreshTicketUi()
+        notify(m)
+    end,
+    ticketTeleport       = teleportToTicket,
+    ticketTogglePreview  = function(id)
+        local cur = tickets.getPreviewTicketId()
+        if cur and cur == id then
+            tickets.setPreviewTicket(nil)
+            notify("3D-подсветка тикета скрыта.")
+        else
+            tickets.setPreviewTicket(id)
+            notify("3D-подсветка тикета: " .. tostring(id))
+        end
+        ui.refreshVisuals()
+    end,
+    ticketGetPreviewId   = function() return tickets.getPreviewTicketId() end,
+    ticketPickObject     = ticketPickObject,
+    ticketClearObjects   = function() local _, m = tickets.clearObjects(); ui.refreshTicketUi(); notify(m) end,
+    ticketUndoPoint      = function() local _, m = tickets.undoAreaPoint(); ui.refreshTicketUi(); notify(m) end,
+    ticketClearArea      = function() local _, m = tickets.clearArea(); ui.refreshTicketUi(); notify(m) end,
+    ticketSetRadiusM     = function(r) tickets.setRadiusM(r); ui.refreshTicketUi() end,
+    ticketGetRadiusM     = function() return tickets.getRadiusM() end,
+    ticketToggleScreenshot = function() local on = tickets.toggleScreenshot(); ui.refreshTicketUi(); notify("Скриншот тикета: " .. (on and "ДА" or "НЕТ")) end,
+    ticketGetScreenshot  = function() return tickets.getTakeScreenshot() end,
+    ticketClearDraft     = function() local _, m = tickets.clearDraft(); ui.clearTicketComment(); ui.refreshTicketUi(); notify(m) end,
+    ticketSave           = ticketSaveAction,
+    ticketDeleteLast     = function() local _, m = tickets.deleteLastTicket(); ui.refreshTicketUi(); notify(m) end,
 })
 
 local function bindKey(keyCode, fieldName)
@@ -1920,6 +2082,21 @@ bindKey(config.KeyToggleFly,     "toggleFly")
 bindKey(config.KeyInspectTarget, "inspect")
 if config.KeyHideHud then
     bindKey(config.KeyHideHud,   "toggleHideHud")
+end
+if config.KeyTicketPickObject then
+    bindKey(config.KeyTicketPickObject, "ticketPickObj")
+end
+if config.KeyTicketAddPoint then
+    bindKey(config.KeyTicketAddPoint,   "ticketAddPt")
+end
+if config.KeyTicketOpenTab then
+    bindKey(config.KeyTicketOpenTab,    "ticketOpenTab")
+end
+if config.KeyTicketRadiusUp then
+    bindKey(config.KeyTicketRadiusUp,   "ticketRadUp")
+end
+if config.KeyTicketRadiusDown then
+    bindKey(config.KeyTicketRadiusDown, "ticketRadDown")
 end
 
 if Key and Key.Z and ModifierKey and ModifierKey.CONTROL then
@@ -1946,10 +2123,13 @@ log("v1.3 loaded! Press F1 in-game to open RanchDevTools menu.")
 -- Main single-threaded Game-Thread tick (eliminates concurrent Lua VM access)
 local function runDevToolsTick()
     if tickInFlight then return end
+    local tObjCnt, tPtsCnt = tickets.getDraftCounts()
+    local hasTicketPins = tickets.hasOverlayActive()
     local needWork = pending.toggleMenu or pending.escClose or pending.restoreInput
                      or pending.erase or pending.undo or pending.buildAim or pending.toggleFly or pending.inspect
-                     or pending.toggleHideHud
-                     or (hudFlashText ~= "")
+                     or pending.toggleHideHud or pending.ticketPickObj or pending.ticketAddPt or pending.ticketOpenTab
+                     or pending.ticketRadUp or pending.ticketRadDown
+                     or (hudFlashText ~= "") or hasTicketPins or lastOverlayHadPins
                      or ui.isMenuOpen() or (#pendingAutoBuilds > 0) or state.flyMode or state.freeBuild
                      or state.godMode or state.infAmmo or state.invisible or state.hideHud
                      or (state.speedMult > 1.05) or state.eraserMode
@@ -2011,6 +2191,38 @@ local function runDevToolsTick()
             pending.toggleHideHud = false
             toggleHideHud(true)
         end
+        if pending.ticketPickObj then
+            pending.ticketPickObj = false
+            ticketPickObject()
+        end
+        if pending.ticketAddPt then
+            pending.ticketAddPt = false
+            ticketAddPoint()
+        end
+        if pending.ticketOpenTab then
+            pending.ticketOpenTab = false
+            if ui.isMenuOpen() then
+                ui.setMenuOpen(pc, world, false, false)
+            else
+                ui.openToTab(pc, world, 8)
+            end
+        end
+        if pending.ticketRadUp then
+            pending.ticketRadUp = false
+            if not ui.isMenuOpen() and tPtsCnt > 0 then
+                local r = tickets.stepRadius(1)
+                ui.refreshTicketUi()
+                notify(string.format("Радиус области: %.0f м", r))
+            end
+        end
+        if pending.ticketRadDown then
+            pending.ticketRadDown = false
+            if not ui.isMenuOpen() and tPtsCnt > 0 then
+                local r = tickets.stepRadius(-1)
+                ui.refreshTicketUi()
+                notify(string.format("Радиус области: %.0f м", r))
+            end
+        end
 
         -- Process queued auto-builds (only non-preview real placed blueprints)
         local now = os.clock()
@@ -2071,6 +2283,12 @@ local function runDevToolsTick()
         if (now - lastHudCheck) >= 0.15 then
             lastHudCheck = now
             updateHudLive()
+        end
+        local showOverlayNow = hasTicketPins and (not state.hideHud)
+        if showOverlayNow or lastOverlayHadPins then
+            local geom = showOverlayNow and tickets.getOverlayGeometry(world) or nil
+            ui.updateTicketOverlay(pc, world, geom)
+            lastOverlayHadPins = showOverlayNow
         end
     end)
     tickInFlight = false

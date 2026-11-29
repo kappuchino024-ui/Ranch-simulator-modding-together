@@ -22,6 +22,10 @@ local COL = {
     TEXT_SECTION  = { R = 0.47,   G = 0.53,   B = 0.63,   A = 1.0  }, -- #B6C1D1
     TEXT_MUTED    = { R = 0.27,   G = 0.32,   B = 0.41,   A = 1.0  }, -- #8E9AAB
     TEXT_DANGER   = { R = 0.81,   G = 0.48,   B = 0.49,   A = 1.0  }, -- #E8B8BA
+    INPUT_BG      = { R = 0.0045, G = 0.0070, B = 0.0115, A = 0.94 }, -- Deep input box
+    CYAN          = { R = 0.045,  G = 0.72,   B = 0.88,   A = 0.95 }, -- Area 3D overlay cyan
+    CYAN_BG       = { R = 0.006,  G = 0.032,  B = 0.044,  A = 0.88 },
+    GOLD_BG       = { R = 0.035,  G = 0.028,  B = 0.008,  A = 0.90 },
 }
 
 -- Semantic button & row styles (no neon traffic-light fills)
@@ -150,12 +154,14 @@ local function ensureClasses()
         Border         = StaticFindObject("/Script/UMG.Border"),
         BackgroundBlur = StaticFindObject("/Script/UMG.BackgroundBlur"),
         Button         = StaticFindObject("/Script/UMG.Button"),
-        TextBlock      = StaticFindObject("/Script/UMG.TextBlock"),
-        EditableText   = StaticFindObject("/Script/UMG.EditableTextBox"),
-        SizeBox        = StaticFindObject("/Script/UMG.SizeBox"),
-        Spacer         = StaticFindObject("/Script/UMG.Spacer"),
-        UserWidget     = StaticFindObject("/Script/UMG.UserWidget"),
-        WBL            = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary"),
+        TextBlock            = StaticFindObject("/Script/UMG.TextBlock"),
+        EditableText         = StaticFindObject("/Script/UMG.EditableTextBox"),
+        MultiLineEditableText= StaticFindObject("/Script/UMG.MultiLineEditableTextBox"),
+        SizeBox              = StaticFindObject("/Script/UMG.SizeBox"),
+        Spacer               = StaticFindObject("/Script/UMG.Spacer"),
+        UserWidget           = StaticFindObject("/Script/UMG.UserWidget"),
+        WBL                  = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary"),
+        WLL                  = StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary"),
     }
     return C
 end
@@ -163,6 +169,7 @@ end
 -- Module state
 local menuWidget = nil
 local hudWidget = nil
+local overlayWidget = nil
 local ownedWorldAddr = nil
 local ownedPcAddr = nil
 local menuOpen = false
@@ -190,6 +197,25 @@ local spawnerPage = 1
 local filteredCatalog = {}
 local fullCatalog = {}
 
+-- Tickets UI & 3D Overlay state
+local ticketSummaryTxt = nil
+local ticketCommentBox = nil
+local ticketCommentText = ""
+local ticketSubTab = "new" -- "new" or "list"
+local ticketNewCol = nil
+local ticketListCol = nil
+local ticketFilter = "all"
+local ticketPage = 1
+local ticketSelectedId = nil
+local ticketRowEntries = {} -- [1..6] -> { idx, ticket }
+local ticketRowButtons = {} -- [1..6] -> { btn, txt }
+local ticketPageTxt = nil
+local ticketDetailTxt = nil
+local MAX_OVERLAY_LINES = 64
+local MAX_OVERLAY_MARKERS = 16
+local overlayLineSlots = {}   -- { border, slot, lastKind }
+local overlayMarkerSlots = {} -- { border, txt, slot, lastKind }
+
 local handlers = nil
 
 local function makeWidget(cls, tree)
@@ -212,6 +238,40 @@ local function makeText(tree, str, fontSize, color, wrap)
         pcall(function() txt:SetAutoWrapText(true) end)
     end
     return txt
+end
+
+local function styleMultiLineInput(box)
+    if not box or not box:IsValid() then return end
+    pcall(function() box.AutoWrapText = true end)
+    pcall(function()
+        local st = box.WidgetStyle
+        local imgs = {
+            { key = "BackgroundImageNormal",   border = COL.BORDER_CARD, bw = 1.0 },
+            { key = "BackgroundImageHovered",  border = COL.GOLD,        bw = 1.2 },
+            { key = "BackgroundImageFocused",  border = COL.GOLD,        bw = 1.4 },
+            { key = "BackgroundImageReadOnly", border = COL.BORDER_CARD, bw = 1.0 },
+        }
+        for _, s in ipairs(imgs) do
+            local br = st[s.key]
+            br.DrawAs = 4
+            pcall(function() br.ResourceObject = nil end)
+            br.TintColor = slateColor(COL.INPUT_BG)
+            br.OutlineSettings.CornerRadii = { X = 4.0, Y = 4.0, Z = 4.0, W = 4.0 }
+            br.OutlineSettings.RoundingType = 0
+            br.OutlineSettings.Width = s.bw
+            br.OutlineSettings.Color = slateColor(s.border)
+            br.OutlineSettings.bUseBrushTransparency = false
+        end
+        st.Padding = makeMargin(10, 8, 10, 8)
+        st.TextStyle.Font.Size = 13
+        st.TextStyle.ColorAndOpacity = slateColor(COL.TEXT_BRIGHT)
+        st.ForegroundColor = slateColor(COL.TEXT_BRIGHT)
+        st.FocusedForegroundColor = slateColor(COL.TEXT_BRIGHT)
+        st.BackgroundColor = slateColor(COL.WHITE)
+        box.WidgetStyle = st
+        pcall(function() box:SetTextStyle(st.TextStyle) end)
+        pcall(function() box:SetForegroundColor(COL.TEXT_BRIGHT) end)
+    end)
 end
 
 local function applyRoundedBorder(border, fillCol, borderCol, radius, borderWidth, padL, padT, padR, padB)
@@ -428,6 +488,9 @@ end
 
 local function selectTab(idx)
     activeTab = idx
+    if activeTab == 8 and handlers and handlers.ticketReload then
+        pcall(handlers.ticketReload)
+    end
     M.refreshVisuals()
 end
 
@@ -513,12 +576,119 @@ local function rebuildFilteredCatalog()
     end
 end
 
+local TICKET_STATUS_RU = {
+    open     = "Открыт",
+    review   = "На проверку",
+    resolved = "На проверку",
+    rework   = "Доработка",
+    verified = "Принят",
+}
+
+local function utf8Truncate(str, maxChars)
+    str = tostring(str or "")
+    local len = #str
+    if len == 0 then return "" end
+    local cutChars = math.max(1, maxChars - 3)
+    local i = 1
+    local chars = 0
+    local cutByte = len
+    while i <= len do
+        local b = str:byte(i)
+        local seqLen = 1
+        if b < 0x80 then seqLen = 1
+        elseif b < 0xE0 then seqLen = 2
+        elseif b < 0xF0 then seqLen = 3
+        else seqLen = 4 end
+        if i + seqLen - 1 > len then
+            return str:sub(1, i - 1)
+        end
+        chars = chars + 1
+        if chars == cutChars then
+            cutByte = i + seqLen - 1
+        end
+        if chars > maxChars then
+            return str:sub(1, cutByte) .. "..."
+        end
+        i = i + seqLen
+    end
+    return str
+end
+
+local function rebuildTicketList()
+    if not handlers or not handlers.getTicketList then return end
+    local items = handlers.getTicketList(ticketFilter) or {}
+    local totalPages = math.max(1, math.ceil(#items / 6))
+    if ticketPage > totalPages then ticketPage = totalPages end
+    if ticketPage < 1 then ticketPage = 1 end
+
+    local selFound = false
+    if ticketSelectedId then
+        for i = 1, #items do
+            if items[i].ticket and items[i].ticket.id == ticketSelectedId then
+                selFound = true
+                break
+            end
+        end
+    end
+    if not selFound then
+        ticketSelectedId = (#items > 0 and items[1].ticket) and items[1].ticket.id or nil
+    end
+
+    local startIdx = (ticketPage - 1) * 6
+    for r = 1, 6 do
+        local item = items[startIdx + r]
+        ticketRowEntries[r] = item
+        local rb = ticketRowButtons[r]
+        if rb and rb.btn and rb.btn:IsValid() then
+            if item and item.ticket then
+                local tk = item.ticket
+                local stRu = TICKET_STATUS_RU[tk.status or "open"] or tostring(tk.status or "?")
+                local cmt = tostring(tk.comment or ""):gsub("[\r\n]+", " ")
+                if cmt == "" then
+                    local area = tk.area or {}
+                    cmt = string.format("%s (%d об.)", tostring(area.mode or "none"), #(tk.objects or {}))
+                end
+                cmt = utf8Truncate(cmt, 34)
+                pcall(function()
+                    rb.btn:SetVisibility(0)
+                    rb.txt:SetText(FText(string.format("#%d [%s] %s", item.idx, stRu, cmt)))
+                end)
+            else
+                pcall(function() rb.btn:SetVisibility(1) end)
+            end
+        end
+    end
+
+    if ticketPageTxt and ticketPageTxt:IsValid() then
+        pcall(function()
+            ticketPageTxt:SetText(FText(string.format("Стр. %d / %d (%d шт.)", ticketPage, totalPages, #items)))
+        end)
+    end
+    if ticketDetailTxt and ticketDetailTxt:IsValid() and handlers.getTicketDetail then
+        local det = ticketSelectedId and handlers.getTicketDetail(ticketSelectedId) or "Тикетов по фильтру нет."
+        pcall(function() ticketDetailTxt:SetText(FText(det)) end)
+    end
+end
+
 function M.refreshVisuals()
     if not menuWidget or not menuWidget:IsValid() then return end
     for i = 1, #tabPanels do
         local p = tabPanels[i]
         if p and p:IsValid() then
             p:SetVisibility(i == activeTab and 0 or 1)
+        end
+    end
+    if activeTab == 8 then
+        if ticketNewCol and ticketNewCol:IsValid() then
+            ticketNewCol:SetVisibility(ticketSubTab == "new" and 0 or 1)
+        end
+        if ticketListCol and ticketListCol:IsValid() then
+            ticketListCol:SetVisibility(ticketSubTab == "list" and 0 or 1)
+        end
+        if ticketSubTab == "new" and ticketSummaryTxt and ticketSummaryTxt:IsValid() and handlers and handlers.getTicketSummary then
+            pcall(function() ticketSummaryTxt:SetText(FText(handlers.getTicketSummary())) end)
+        elseif ticketSubTab == "list" then
+            rebuildTicketList()
         end
     end
     for idx, te in pairs(tabEntries) do
@@ -627,6 +797,7 @@ local function buildMenuTree(widget)
         "5. Игрок",
         "6. Инспектор",
         "7. Моды",
+        "8. Тикеты",
     }
     tabEntries = {}
     for idx, tName in ipairs(tabNames) do
@@ -1121,6 +1292,250 @@ local function buildMenuTree(widget)
         end
     end
 
+    -- TAB 8: Dev Tickets (Sub-tabs: + Новый тикет | Список и проверка)
+    do
+        local p = createTabPanel(8)
+
+        -- Sub-tab header bar
+        local subRow = makeRow(tree)
+        local newSubBtn = makeButton(tree, "+ Новый тикет", 12, function()
+            ticketSubTab = "new"
+            M.refreshVisuals()
+        end, function()
+            return (ticketSubTab == "new") and "active" or "default"
+        end, nil, true)
+        local listSubBtn = makeButton(tree, "Список", 12, function()
+            if handlers.ticketReload then handlers.ticketReload() end
+            ticketSubTab = "list"
+            ticketPage = 1
+            rebuildTicketList()
+            M.refreshVisuals()
+        end, function()
+            return (ticketSubTab == "list") and "active" or "default"
+        end, function()
+            local cnt = handlers.getTicketCount and handlers.getTicketCount() or 0
+            return string.format("Список (%d)", cnt)
+        end, true)
+        local relSubBtn = makeButton(tree, "Обновить", 11, function()
+            if handlers.ticketReload then handlers.ticketReload() end
+            rebuildTicketList()
+            M.refreshVisuals()
+        end, "outline", nil, true)
+        addHChild(subRow, newSubBtn, 6, 1.0)
+        addHChild(subRow, listSubBtn, 6, 1.0)
+        addHChild(subRow, relSubBtn, 0, 0.7)
+        addVChild(p, subRow, 8, 0)
+
+        -- Sub-panel A: Create new ticket
+        ticketNewCol = makeCol(tree)
+        addVChild(p, ticketNewCol, 0, 1.0)
+        do
+            local helpTxt = makeText(tree, "F7 — объект  |  F8 — точка области  |  PgUp/PgDn — радиус  |  F9 — тикет", 11, COL.TEXT_MUTED, true)
+            addVChild(ticketNewCol, helpTxt, 6, 0)
+
+            local s1 = makeSection(tree, ticketNewCol, "Отмечено", true)
+            ticketSummaryTxt = makeText(tree, handlers.getTicketSummary and handlers.getTicketSummary() or "Загрузка...", 12, COL.TEXT_BRIGHT, true)
+            addVChild(s1, ticketSummaryTxt, 8, 0)
+
+            local radRow = makeRow(tree)
+            local radLbl = makeText(tree, "Радиус:", 11, COL.TEXT_MUTED, false)
+            addHChild(radRow, radLbl, 8, 0, 2)
+            local radii = { 5, 10, 20, 35, 50 }
+            for idx, r in ipairs(radii) do
+                local rb = makeButton(tree, string.format("%d м", r), 11, function()
+                    if handlers.ticketSetRadiusM then handlers.ticketSetRadiusM(r) end
+                end, function()
+                    local cur = handlers.ticketGetRadiusM and handlers.ticketGetRadiusM() or 20
+                    return (math.abs(cur - r) < 0.5) and "active" or "default"
+                end, nil, true)
+                addHChild(radRow, rb, (idx < #radii) and 5 or 0, 1.0)
+            end
+            addVChild(s1, radRow, 6, 0)
+
+            local pinRow1 = makeRow(tree)
+            local clrObjBtn = makeButton(tree, "Очистить объекты", 11, function()
+                if handlers.ticketClearObjects then handlers.ticketClearObjects() end
+            end, "outline", nil, true)
+            local undoPtBtn = makeButton(tree, "- Точка", 11, function()
+                if handlers.ticketUndoPoint then handlers.ticketUndoPoint() end
+            end, "outline", nil, true)
+            local clrAreaBtn = makeButton(tree, "Очистить область", 11, function()
+                if handlers.ticketClearArea then handlers.ticketClearArea() end
+            end, "outline", nil, true)
+            addHChild(pinRow1, clrObjBtn, 6, 1.0)
+            addHChild(pinRow1, undoPtBtn, 6, 0.7)
+            addHChild(pinRow1, clrAreaBtn, 0, 1.0)
+            addVChild(s1, pinRow1, 0, 0)
+
+            local s2 = makeSection(tree, ticketNewCol, "Описание", true)
+            local inputCls = (cls.MultiLineEditableText and cls.MultiLineEditableText:IsValid()) and cls.MultiLineEditableText or cls.EditableText
+            ticketCommentBox = makeWidget(inputCls, tree)
+            pcall(function()
+                ticketCommentBox:SetHintText(FText("Что нужно исправить..."))
+            end)
+            styleMultiLineInput(ticketCommentBox)
+            if cls.SizeBox and cls.SizeBox:IsValid() then
+                local boxSize = makeWidget(cls.SizeBox, tree)
+                pcall(function() boxSize:SetHeightOverride(150.0) end)
+                boxSize:AddChild(ticketCommentBox)
+                addVChild(s2, boxSize, 8, 0)
+            else
+                addVChild(s2, ticketCommentBox, 8, 0)
+            end
+
+            local actRow = makeRow(tree)
+            local saveBtn = makeButton(tree, "СОХРАНИТЬ ТИКЕТ", 12, function()
+                if handlers.ticketSave then handlers.ticketSave(ticketCommentText) end
+            end, "active", nil, false)
+            local shotBtn = makeButton(tree, "Скриншот: ДА", 11, function()
+                if handlers.ticketToggleScreenshot then handlers.ticketToggleScreenshot() end
+            end, function()
+                return (handlers.ticketGetScreenshot and handlers.ticketGetScreenshot()) and "active" or "default"
+            end, function()
+                local on = handlers.ticketGetScreenshot and handlers.ticketGetScreenshot()
+                return "Скриншот: " .. (on and "ДА" or "НЕТ")
+            end, false)
+            local clearDraftBtn = makeButton(tree, "Сброс", 11, function()
+                if handlers.ticketClearDraft then handlers.ticketClearDraft() end
+            end, "outline", nil, false)
+            addHChild(actRow, saveBtn, 6, 1.6)
+            addHChild(actRow, shotBtn, 6, 1.0)
+            addHChild(actRow, clearDraftBtn, 0, 0.8)
+            addVChild(s2, actRow, 0, 0)
+        end
+
+        -- Sub-panel B: Review saved tickets, change status, teleport to camera
+        ticketListCol = makeCol(tree)
+        addVChild(p, ticketListCol, 0, 1.0)
+        ticketListCol:SetVisibility(ticketSubTab == "list" and 0 or 1)
+        do
+            local filtRow = makeRow(tree)
+            local filters = {
+                { id = "all",      lbl = "Все" },
+                { id = "open",     lbl = "Открыт" },
+                { id = "review",   lbl = "На проверку" },
+                { id = "rework",   lbl = "Доработка" },
+                { id = "verified", lbl = "Принят" },
+            }
+            for idx, f in ipairs(filters) do
+                local fb = makeButton(tree, f.lbl, 11, function()
+                    ticketFilter = f.id
+                    ticketPage = 1
+                    rebuildTicketList()
+                    M.refreshVisuals()
+                end, function()
+                    return (ticketFilter == f.id) and "active" or "default"
+                end, nil, true)
+                addHChild(filtRow, fb, (idx < #filters) and 5 or 0, 1.0)
+            end
+            addVChild(ticketListCol, filtRow, 6, 0)
+
+            ticketRowButtons = {}
+            for r = 1, 6 do
+                local rowIdx = r
+                local rb, rtxt = makeButton(tree, "...", 11, function()
+                    local item = ticketRowEntries[rowIdx]
+                    if item and item.ticket then
+                        ticketSelectedId = item.ticket.id
+                        rebuildTicketList()
+                        M.refreshVisuals()
+                    end
+                end, function()
+                    local item = ticketRowEntries[rowIdx]
+                    if item and item.ticket and item.ticket.id == ticketSelectedId then
+                        return "active"
+                    end
+                    return (rowIdx % 2 == 1) and "listOdd" or "listEven"
+                end, nil, true)
+                pcall(function() rtxt:SetJustification(0) end) -- Left
+                addVChild(ticketListCol, rb, 4, 0)
+                ticketRowButtons[r] = { btn = rb, txt = rtxt }
+            end
+
+            local navRow = makeRow(tree)
+            local prevB = makeButton(tree, "< Назад", 11, function()
+                if ticketPage > 1 then
+                    ticketPage = ticketPage - 1
+                    rebuildTicketList()
+                    M.refreshVisuals()
+                end
+            end, "outline", nil, true)
+            ticketPageTxt = makeText(tree, "Стр. 1 / 1", 11, COL.TEXT_MUTED, false)
+            pcall(function() ticketPageTxt:SetJustification(1) end)
+            local nextB = makeButton(tree, "Вперёд >", 11, function()
+                local items = handlers.getTicketList and handlers.getTicketList(ticketFilter) or {}
+                local total = math.max(1, math.ceil(#items / 6))
+                if ticketPage < total then
+                    ticketPage = ticketPage + 1
+                    rebuildTicketList()
+                    M.refreshVisuals()
+                end
+            end, "outline", nil, true)
+            addHChild(navRow, prevB, 8, 0)
+            addHChild(navRow, ticketPageTxt, 8, 1.0, 2)
+            addHChild(navRow, nextB, 0, 0)
+            addVChild(ticketListCol, navRow, 6, 0)
+
+            local detCard = makeCard(tree, 8)
+            local detCol = makeCol(tree)
+            detCard:AddChild(detCol)
+            ticketDetailTxt = makeText(tree, "Выберите тикет...", 11, COL.TEXT_BRIGHT, true)
+            addVChild(detCol, ticketDetailTxt, 6, 0)
+
+            local tpRow = makeRow(tree)
+            local tpBtn = makeButton(tree, "Телепорт к тикету", 12, function()
+                if ticketSelectedId and handlers.ticketTeleport then
+                    handlers.ticketTeleport(ticketSelectedId)
+                end
+            end, "active", nil, false)
+            local prevBtn = makeButton(tree, "Показать 3D", 11, function()
+                if ticketSelectedId and handlers.ticketTogglePreview then
+                    handlers.ticketTogglePreview(ticketSelectedId)
+                end
+            end, function()
+                local pid = handlers.ticketGetPreviewId and handlers.ticketGetPreviewId()
+                return (pid and pid == ticketSelectedId) and "active" or "outline"
+            end, function()
+                local pid = handlers.ticketGetPreviewId and handlers.ticketGetPreviewId()
+                return (pid and pid == ticketSelectedId) and "Скрыть 3D" or "Показать 3D"
+            end, false)
+            addHChild(tpRow, tpBtn, 6, 1.4)
+            addHChild(tpRow, prevBtn, 0, 1.0)
+            addVChild(detCol, tpRow, 6, 0)
+
+            local stRow = makeRow(tree)
+            local stBtns = {
+                { id = "verified", lbl = "Принят",      var = "active" },
+                { id = "rework",   lbl = "Доработка",   var = "danger" },
+                { id = "review",   lbl = "На проверку", var = "active" },
+                { id = "open",     lbl = "Открыт",      var = "active" },
+            }
+            for _, sb in ipairs(stBtns) do
+                local btn = makeButton(tree, sb.lbl, 11, function()
+                    if ticketSelectedId and handlers.ticketSetStatus then
+                        handlers.ticketSetStatus(ticketSelectedId, sb.id)
+                    end
+                end, function()
+                    local tk = (ticketSelectedId and handlers.getTicketById) and handlers.getTicketById(ticketSelectedId) or nil
+                    if tk and (tk.status or "open") == sb.id then
+                        return sb.var
+                    end
+                    return "default"
+                end, nil, true)
+                addHChild(stRow, btn, 5, 1.0)
+            end
+            local delBtn = makeButton(tree, "Удалить", 11, function()
+                if ticketSelectedId and handlers.ticketDeleteById then
+                    handlers.ticketDeleteById(ticketSelectedId)
+                end
+            end, "danger", nil, true)
+            addHChild(stRow, delBtn, 0, 0.85)
+            addVChild(detCol, stRow, 0, 0)
+
+            addVChild(ticketListCol, detCard, 0, 0)
+        end
+    end
+
     -- 3. Bottom Toast Bar
     toastTxt = makeText(tree, "Готово. Все читы по умолчанию выключены (F1 — скрыть меню).", 12, COL.GOLD, false)
     addVChild(rootVBox, toastTxt, 0, 0)
@@ -1169,6 +1584,63 @@ local function buildHudTree(widget)
     return true
 end
 
+local function buildOverlayTree(widget)
+    local cls = ensureClasses()
+    local tree = widget.WidgetTree
+    if not tree or not tree:IsValid() then return false end
+
+    local root = tree.RootWidget
+    local rootCanvas = nil
+    if root and root:IsValid() and root:IsA(cls.CanvasPanel) then
+        rootCanvas = root
+    else
+        rootCanvas = makeWidget(cls.CanvasPanel, tree)
+        tree.RootWidget = rootCanvas
+    end
+
+    overlayLineSlots = {}
+    for i = 1, MAX_OVERLAY_LINES do
+        local lineB = makeWidget(cls.Border, tree)
+        pcall(function()
+            lineB:SetBrushColor(COL.CYAN)
+            lineB:SetVisibility(1)
+        end)
+        local slot = rootCanvas:AddChildToCanvas(lineB)
+        if slot and slot:IsValid() then
+            pcall(function()
+                slot:SetAnchors({ Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 0.0, Y = 0.0 } })
+                slot:SetAlignment({ X = 0.5, Y = 0.5 })
+                slot:SetAutoSize(false)
+                slot:SetPosition({ X = 0.0, Y = 0.0 })
+                slot:SetSize({ X = 1.0, Y = 2.0 })
+            end)
+        end
+        overlayLineSlots[i] = { border = lineB, slot = slot, lastKind = nil }
+    end
+
+    overlayMarkerSlots = {}
+    for i = 1, MAX_OVERLAY_MARKERS do
+        local pill = makeWidget(cls.Border, tree)
+        applyRoundedBorder(pill, COL.CYAN_BG, COL.CYAN, 4.0, 1.2, 7, 3, 7, 3)
+        pcall(function() pill:SetVisibility(1) end)
+        local txt = makeText(tree, "", 11, COL.TEXT_BRIGHT, false)
+        pcall(function() txt:SetJustification(1) end)
+        pill:AddChild(txt)
+        local slot = rootCanvas:AddChildToCanvas(pill)
+        if slot and slot:IsValid() then
+            pcall(function()
+                slot:SetAnchors({ Minimum = { X = 0.0, Y = 0.0 }, Maximum = { X = 0.0, Y = 0.0 } })
+                slot:SetAlignment({ X = 0.5, Y = 1.0 })
+                slot:SetAutoSize(true)
+                slot:SetPosition({ X = 0.0, Y = 0.0 })
+            end)
+        end
+        overlayMarkerSlots[i] = { border = pill, txt = txt, slot = slot, lastKind = nil }
+    end
+
+    return true
+end
+
 function M.init(cat, hnd)
     fullCatalog = cat or {}
     handlers = hnd
@@ -1181,8 +1653,12 @@ function M.destroy()
     pcall(function()
         if hudWidget and hudWidget:IsValid() then hudWidget:RemoveFromParent() end
     end)
+    pcall(function()
+        if overlayWidget and overlayWidget:IsValid() then overlayWidget:RemoveFromParent() end
+    end)
     menuWidget = nil
     hudWidget = nil
+    overlayWidget = nil
     ownedWorldAddr = nil
     ownedPcAddr = nil
     menuOpen = false
@@ -1193,6 +1669,16 @@ function M.destroy()
     hudLine1Txt = nil
     hudLine2Txt = nil
     inspectorTxt = nil
+    ticketSummaryTxt = nil
+    ticketCommentBox = nil
+    ticketNewCol = nil
+    ticketListCol = nil
+    ticketRowButtons = {}
+    ticketRowEntries = {}
+    ticketPageTxt = nil
+    ticketDetailTxt = nil
+    overlayLineSlots = {}
+    overlayMarkerSlots = {}
     spawnerSearchBox = nil
     spawnerPageTxt = nil
     spawnerRowButtons = {}
@@ -1202,7 +1688,7 @@ function M.ensureWidgets(pc, world)
     if not pc or not pc:IsValid() or not world or not world:IsValid() then return false end
     local wAddr = world:GetAddress()
     local pAddr = pc:GetAddress()
-    if menuWidget and menuWidget:IsValid() and hudWidget and hudWidget:IsValid()
+    if menuWidget and menuWidget:IsValid() and hudWidget and hudWidget:IsValid() and overlayWidget and overlayWidget:IsValid()
        and ownedWorldAddr == wAddr and ownedPcAddr == pAddr then
         return true
     end
@@ -1213,6 +1699,15 @@ function M.ensureWidgets(pc, world)
 
     local menuCls = loadClassBlocking(MENU_CLASS_PATH) or cls.UserWidget
     local hudCls  = loadClassBlocking(HUD_CLASS_PATH) or cls.UserWidget
+
+    local okO, ow = pcall(function() return cls.WBL:Create(world, hudCls, pc) end)
+    if okO and ow and ow:IsValid() then
+        if buildOverlayTree(ow) then
+            ow:AddToViewport(450)
+            ow:SetVisibility(1) -- Collapsed initially
+            overlayWidget = ow
+        end
+    end
 
     local okH, hw = pcall(function() return cls.WBL:Create(world, hudCls, pc) end)
     if okH and hw and hw:IsValid() then
@@ -1304,6 +1799,35 @@ function M.toggleMenu(pc, world)
     return M.setMenuOpen(pc, world, not menuOpen, false)
 end
 
+function M.openToTab(pc, world, tabIdx)
+    activeTab = tabIdx or 1
+    if activeTab == 8 and handlers and handlers.ticketReload then
+        pcall(handlers.ticketReload)
+    end
+    if not menuOpen then
+        return M.setMenuOpen(pc, world, true, false)
+    end
+    M.refreshVisuals()
+    return true
+end
+
+function M.refreshTicketUi()
+    if ticketSummaryTxt and ticketSummaryTxt:IsValid() and handlers and handlers.getTicketSummary then
+        pcall(function() ticketSummaryTxt:SetText(FText(handlers.getTicketSummary())) end)
+    end
+    if ticketSubTab == "list" then
+        rebuildTicketList()
+    end
+    M.refreshVisuals()
+end
+
+function M.clearTicketComment()
+    ticketCommentText = ""
+    if ticketCommentBox and ticketCommentBox:IsValid() then
+        pcall(function() ticketCommentBox:SetText(FText("")) end)
+    end
+end
+
 function M.setToast(msg)
     if toastTxt and toastTxt:IsValid() then
         pcall(function() toastTxt:SetText(FText(msg or "")) end)
@@ -1349,6 +1873,14 @@ function M.pollButtons()
         end
     end
 
+    -- Live comment polling on Tickets tab
+    if activeTab == 8 and ticketCommentBox and ticketCommentBox:IsValid() then
+        local okC, ctxt = pcall(function() return ticketCommentBox:GetText():ToString() end)
+        if okC and type(ctxt) == "string" then
+            ticketCommentText = ctxt
+        end
+    end
+
     local now = os.clock()
     for i = 1, #buttons do
         local e = buttons[i]
@@ -1367,8 +1899,120 @@ function M.pollButtons()
     end
 end
 
+local function atan2Safe(y, x)
+    if math.atan2 then return math.atan2(y, x) end
+    return math.atan(y, x)
+end
+
+local function projectToWidget(wll, pc, pt)
+    local sp = { X = 0.0, Y = 0.0 }
+    local okP, vis, retSp = pcall(function()
+        return wll:ProjectWorldLocationToWidgetPosition(pc, pt, sp, false)
+    end)
+    if not okP or vis ~= true then return nil end
+    local sx = (type(retSp) == "table" and retSp.X) or sp.X
+    local sy = (type(retSp) == "table" and retSp.Y) or sp.Y
+    if type(sx) ~= "number" or type(sy) ~= "number" then return nil end
+    if sx < -1500.0 or sx > 5500.0 or sy < -1500.0 or sy > 5500.0 then return nil end
+    return sx, sy
+end
+
+function M.updateTicketOverlay(pc, world, geom)
+    if not geom or ((not geom.lines or #geom.lines == 0) and (not geom.markers or #geom.markers == 0)) then
+        if overlayWidget and overlayWidget:IsValid() then
+            pcall(function() overlayWidget:SetVisibility(1) end)
+        end
+        return
+    end
+    if not M.ensureWidgets(pc, world) then return end
+    if not overlayWidget or not overlayWidget:IsValid() then return end
+
+    local cls = ensureClasses()
+    local wll = cls.WLL
+    if not wll or not wll:IsValid() then return end
+
+    pcall(function() overlayWidget:SetVisibility(3) end) -- HitTestInvisible
+
+    local usedLines = 0
+    local lines = geom.lines or {}
+    for i = 1, #lines do
+        if usedLines >= MAX_OVERLAY_LINES then break end
+        local ln = lines[i]
+        local ax, ay = projectToWidget(wll, pc, ln.a)
+        local bx, by = projectToWidget(wll, pc, ln.b)
+        if ax and bx then
+            local dx = bx - ax
+            local dy = by - ay
+            local len = math.sqrt(dx * dx + dy * dy)
+            if len >= 2.0 and len <= 4500.0 then
+                usedLines = usedLines + 1
+                local slotInfo = overlayLineSlots[usedLines]
+                if slotInfo and slotInfo.border and slotInfo.border:IsValid() and slotInfo.slot and slotInfo.slot:IsValid() then
+                    local kind = ln.kind or "area"
+                    if slotInfo.lastKind ~= kind then
+                        slotInfo.lastKind = kind
+                        local col = (kind == "object") and COL.GOLD or COL.CYAN
+                        pcall(function() slotInfo.border:SetBrushColor(col) end)
+                    end
+                    local midX = (ax + bx) * 0.5
+                    local midY = (ay + by) * 0.5
+                    local ang = math.deg(atan2Safe(dy, dx))
+                    pcall(function()
+                        slotInfo.slot:SetPosition({ X = midX, Y = midY })
+                        slotInfo.slot:SetSize({ X = len, Y = ln.thick or 2.8 })
+                        slotInfo.border:SetRenderTransformAngle(ang)
+                        slotInfo.border:SetVisibility(3)
+                    end)
+                end
+            end
+        end
+    end
+    for i = usedLines + 1, MAX_OVERLAY_LINES do
+        local slotInfo = overlayLineSlots[i]
+        if slotInfo and slotInfo.border and slotInfo.border:IsValid() then
+            pcall(function() slotInfo.border:SetVisibility(1) end)
+        end
+    end
+
+    local usedMarkers = 0
+    local markers = geom.markers or {}
+    for i = 1, #markers do
+        if usedMarkers >= MAX_OVERLAY_MARKERS then break end
+        local mk = markers[i]
+        local mx, my = projectToWidget(wll, pc, mk.pos)
+        if mx and my then
+            usedMarkers = usedMarkers + 1
+            local slotInfo = overlayMarkerSlots[usedMarkers]
+            if slotInfo and slotInfo.border and slotInfo.border:IsValid() and slotInfo.slot and slotInfo.slot:IsValid() then
+                local kind = mk.kind or "area"
+                if slotInfo.lastKind ~= kind then
+                    slotInfo.lastKind = kind
+                    if kind == "object" then
+                        applyRoundedBorder(slotInfo.border, COL.GOLD_BG, COL.GOLD, 4.0, 1.2, 7, 3, 7, 3)
+                        pcall(function() slotInfo.txt:SetColorAndOpacity(slateColor(COL.GOLD)) end)
+                    else
+                        applyRoundedBorder(slotInfo.border, COL.CYAN_BG, COL.CYAN, 4.0, 1.2, 7, 3, 7, 3)
+                        pcall(function() slotInfo.txt:SetColorAndOpacity(slateColor(COL.TEXT_BRIGHT)) end)
+                    end
+                end
+                pcall(function()
+                    slotInfo.txt:SetText(FText(mk.label or ""))
+                    slotInfo.slot:SetPosition({ X = mx, Y = my })
+                    slotInfo.border:SetVisibility(3)
+                end)
+            end
+        end
+    end
+    for i = usedMarkers + 1, MAX_OVERLAY_MARKERS do
+        local slotInfo = overlayMarkerSlots[i]
+        if slotInfo and slotInfo.border and slotInfo.border:IsValid() then
+            pcall(function() slotInfo.border:SetVisibility(1) end)
+        end
+    end
+end
+
 function M.getOwnWidgets()
-    return menuWidget, hudWidget
+    return menuWidget, hudWidget, overlayWidget
 end
 
 return M

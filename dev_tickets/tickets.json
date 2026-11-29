@@ -1,0 +1,3903 @@
+{
+  "count": 32,
+  "tickets": [
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147470054",
+        "local_m": {
+          "dx": -115.77,
+          "dy": -77.78,
+          "dz": 22.88
+        },
+        "ra_id": "s1_out_nw_02",
+        "world": {
+          "x": -47189.50,
+          "y": -101480.40,
+          "z": -41595.60
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -98.13,
+          "max_dy": -27.48,
+          "min_dx": -177.12,
+          "min_dy": -119.30
+        },
+        "center_local_m": {
+          "dx": -136.43,
+          "dy": -69.65,
+          "dz": 31.08
+        },
+        "center_world": {
+          "x": -49255.30,
+          "y": -100667.40,
+          "z": -40776.20
+        },
+        "mode": "polygon",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147470054",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": -116.53,
+              "dy": -88.42,
+              "dz": 22.48
+            },
+            "ra_id": "s1_out_nw_02",
+            "world": {
+              "x": -47265.40,
+              "y": -102544.70,
+              "z": -41636.10
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 2,
+            "local_m": {
+              "dx": -124.99,
+              "dy": -119.30,
+              "dz": 28.91
+            },
+            "world": {
+              "x": -48111,
+              "y": -105633,
+              "z": -40992.30
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 3,
+            "local_m": {
+              "dx": -177.12,
+              "dy": -94.48,
+              "dz": 37.20
+            },
+            "world": {
+              "x": -53324.30,
+              "y": -103150.30,
+              "z": -40163.50
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 4,
+            "local_m": {
+              "dx": -165.16,
+              "dy": -27.48,
+              "dz": 37.60
+            },
+            "world": {
+              "x": -52128.60,
+              "y": -96451.10,
+              "z": -40124.20
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470067",
+            "hit_kind": "object",
+            "index": 5,
+            "local_m": {
+              "dx": -149.63,
+              "dy": -39.50,
+              "dz": 33.58
+            },
+            "ra_id": "s1_out_sw_01",
+            "world": {
+              "x": -50575.20,
+              "y": -97652.20,
+              "z": -40526
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470067",
+            "hit_kind": "object",
+            "index": 6,
+            "local_m": {
+              "dx": -123.45,
+              "dy": -34.77,
+              "dz": 34.93
+            },
+            "ra_id": "s1_out_sw_01",
+            "world": {
+              "x": -47956.80,
+              "y": -97179.70,
+              "z": -40390.90
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470054",
+            "hit_kind": "object",
+            "index": 7,
+            "local_m": {
+              "dx": -98.13,
+              "dy": -83.58,
+              "dz": 22.83
+            },
+            "ra_id": "s1_out_nw_02",
+            "world": {
+              "x": -45425.70,
+              "y": -102060.90,
+              "z": -41600.50
+            }
+          }
+        ]
+      },
+      "camera": {
+        "forward": {
+          "x": 0.75,
+          "y": 0.40,
+          "z": -0.53
+        },
+        "local_m": {
+          "dx": -166.34,
+          "dy": -104.85,
+          "dz": 58.80
+        },
+        "rot": {
+          "pitch": -32.10,
+          "roll": 0,
+          "yaw": 28.20
+        },
+        "world": {
+          "x": -52246.40,
+          "y": -104188,
+          "z": -38003.60
+        }
+      },
+      "category": "general",
+      "comment": "В этой области не хватает нашей самой крупной скалы. Или несколько таких скал дабы закрыть плешь.",
+      "created_at": "2026-11-29 12:15:21",
+      "id": "T_20261129_121521_01",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -82.33,
+          "dy": 28.65,
+          "dz": 15.81
+        },
+        "world": {
+          "x": -43845.40,
+          "y": -90837.40,
+          "z": -42302.60
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -86.91,
+          "max_dy": 17.44,
+          "min_dx": -86.91,
+          "min_dy": 17.44
+        },
+        "center_local_m": {
+          "dx": -86.91,
+          "dy": 17.44,
+          "dz": 12.90
+        },
+        "center_world": {
+          "x": -44303.40,
+          "y": -91958.20,
+          "z": -42593.50
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -86.91,
+              "dy": 17.44,
+              "dz": 12.90
+            },
+            "world": {
+              "x": -44303.40,
+              "y": -91958.20,
+              "z": -42593.50
+            }
+          }
+        ],
+        "radius_m": 10
+      },
+      "camera": {
+        "forward": {
+          "x": -0.60,
+          "y": 0.44,
+          "z": -0.67
+        },
+        "local_m": {
+          "dx": -53.81,
+          "dy": 7.68,
+          "dz": 47.35
+        },
+        "rot": {
+          "pitch": -41.70,
+          "roll": 0,
+          "yaw": 143.70
+        },
+        "world": {
+          "x": -40993.60,
+          "y": -92934.60,
+          "z": -39149.20
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:16:20",
+      "id": "T_20261129_121620_02",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -75.56,
+          "dy": 32.02,
+          "dz": 14.88
+        },
+        "world": {
+          "x": -43168.70,
+          "y": -90500.70,
+          "z": -42395.60
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -75.73,
+          "max_dy": 30.31,
+          "min_dx": -75.73,
+          "min_dy": 30.31
+        },
+        "center_local_m": {
+          "dx": -75.73,
+          "dy": 30.31,
+          "dz": 14.23
+        },
+        "center_world": {
+          "x": -43185.20,
+          "y": -90671.60,
+          "z": -42461.10
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -75.73,
+              "dy": 30.31,
+              "dz": 14.23
+            },
+            "world": {
+              "x": -43185.20,
+              "y": -90671.60,
+              "z": -42461.10
+            }
+          }
+        ],
+        "radius_m": 10
+      },
+      "camera": {
+        "forward": {
+          "x": -0.48,
+          "y": 0.33,
+          "z": -0.81
+        },
+        "local_m": {
+          "dx": -56.46,
+          "dy": 18.75,
+          "dz": 47.55
+        },
+        "rot": {
+          "pitch": -54.60,
+          "roll": 0,
+          "yaw": 145.20
+        },
+        "world": {
+          "x": -41258.50,
+          "y": -91827.30,
+          "z": -39129.10
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:16:27",
+      "id": "T_20261129_121627_03",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147470062",
+        "local_m": {
+          "dx": -60.95,
+          "dy": 46.30,
+          "dz": 23.68
+        },
+        "ra_id": "s1_out_sw_04",
+        "world": {
+          "x": -41707.30,
+          "y": -89072.70,
+          "z": -41516
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -61.73,
+          "max_dy": 45.85,
+          "min_dx": -61.73,
+          "min_dy": 45.85
+        },
+        "center_local_m": {
+          "dx": -61.73,
+          "dy": 45.85,
+          "dz": 21.28
+        },
+        "center_world": {
+          "x": -41785.20,
+          "y": -89117.30,
+          "z": -41755.90
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147470062",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": -61.73,
+              "dy": 45.85,
+              "dz": 21.28
+            },
+            "ra_id": "s1_out_sw_04",
+            "world": {
+              "x": -41785.20,
+              "y": -89117.30,
+              "z": -41755.90
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.58,
+          "y": 0.41,
+          "z": -0.70
+        },
+        "local_m": {
+          "dx": -41.29,
+          "dy": 32.42,
+          "dz": 47.40
+        },
+        "rot": {
+          "pitch": -44.60,
+          "roll": 0,
+          "yaw": 144.80
+        },
+        "world": {
+          "x": -39740.80,
+          "y": -90461.10,
+          "z": -39144.10
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:16:38",
+      "id": "T_20261129_121638_04",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147470061",
+        "local_m": {
+          "dx": 12.07,
+          "dy": 83.57,
+          "dz": 32.89
+        },
+        "ra_id": "s1_out_sw_05",
+        "world": {
+          "x": -34404.90,
+          "y": -85345.70,
+          "z": -40595.10
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 12.07,
+          "max_dy": 82.42,
+          "min_dx": 12.07,
+          "min_dy": 82.42
+        },
+        "center_local_m": {
+          "dx": 12.07,
+          "dy": 82.42,
+          "dz": 32.94
+        },
+        "center_world": {
+          "x": -34405.50,
+          "y": -85460.30,
+          "z": -40589.70
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147470061",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": 12.07,
+              "dy": 82.42,
+              "dz": 32.94
+            },
+            "ra_id": "s1_out_sw_05",
+            "world": {
+              "x": -34405.50,
+              "y": -85460.30,
+              "z": -40589.70
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.07,
+          "y": -0.54,
+          "z": -0.84
+        },
+        "local_m": {
+          "dx": 9.89,
+          "dy": 99.94,
+          "dz": 57.99
+        },
+        "rot": {
+          "pitch": -56.70,
+          "roll": 0,
+          "yaw": -82.40
+        },
+        "world": {
+          "x": -34623.60,
+          "y": -83708.20,
+          "z": -38084.40
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:16:53",
+      "id": "T_20261129_121653_05",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 36.09,
+          "dy": 96.44,
+          "dz": 28.61
+        },
+        "world": {
+          "x": -32003.20,
+          "y": -84058.60,
+          "z": -41022.50
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 35.83,
+          "max_dy": 95.80,
+          "min_dx": 24.50,
+          "min_dy": 73.76
+        },
+        "center_local_m": {
+          "dx": 30.17,
+          "dy": 84.78,
+          "dz": 22.33
+        },
+        "center_world": {
+          "x": -32595.80,
+          "y": -85224.30,
+          "z": -41650.80
+        },
+        "mode": "line",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 24.50,
+              "dy": 73.76,
+              "dz": 16.55
+            },
+            "world": {
+              "x": -33162.80,
+              "y": -86326.20,
+              "z": -42229.10
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 2,
+            "local_m": {
+              "dx": 35.83,
+              "dy": 95.80,
+              "dz": 28.11
+            },
+            "world": {
+              "x": -32028.80,
+              "y": -84122.50,
+              "z": -41072.50
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.08,
+          "y": 0.55,
+          "z": -0.83
+        },
+        "local_m": {
+          "dx": 39.04,
+          "dy": 76.76,
+          "dz": 57.99
+        },
+        "rot": {
+          "pitch": -55.90,
+          "roll": 0,
+          "yaw": 98.50
+        },
+        "world": {
+          "x": -31707.90,
+          "y": -86026.80,
+          "z": -38085.20
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:17:19",
+      "id": "T_20261129_121719_06",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 46.31,
+          "dy": 78.70,
+          "dz": 17.17
+        },
+        "world": {
+          "x": -30981.80,
+          "y": -85832.20,
+          "z": -42166.70
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 55.67,
+          "max_dy": 88.83,
+          "min_dx": 35.85,
+          "min_dy": 63.79
+        },
+        "center_local_m": {
+          "dx": 45.76,
+          "dy": 76.31,
+          "dz": 14.10
+        },
+        "center_world": {
+          "x": -31036.20,
+          "y": -86071.60,
+          "z": -42474
+        },
+        "mode": "line",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 35.85,
+              "dy": 63.79,
+              "dz": 10.83
+            },
+            "world": {
+              "x": -32027.40,
+              "y": -87323.90,
+              "z": -42801
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 2,
+            "local_m": {
+              "dx": 55.67,
+              "dy": 88.83,
+              "dz": 17.37
+            },
+            "world": {
+              "x": -30045,
+              "y": -84819.30,
+              "z": -42147.10
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.29,
+          "y": 0.31,
+          "z": -0.91
+        },
+        "local_m": {
+          "dx": 35.47,
+          "dy": 67.30,
+          "dz": 51.03
+        },
+        "rot": {
+          "pitch": -65.10,
+          "roll": 0,
+          "yaw": 46.50
+        },
+        "world": {
+          "x": -32065,
+          "y": -86973,
+          "z": -38781.10
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:17:28",
+      "id": "T_20261129_121728_07",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 61.10,
+          "dy": -19.36,
+          "dz": 13.76
+        },
+        "world": {
+          "x": -29502.60,
+          "y": -95639.10,
+          "z": -42508.10
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 79.74,
+          "max_dy": 22.83,
+          "min_dx": 45.79,
+          "min_dy": -38.75
+        },
+        "center_local_m": {
+          "dx": 66.07,
+          "dy": -5.97,
+          "dz": 16.39
+        },
+        "center_world": {
+          "x": -29005.80,
+          "y": -94299.70,
+          "z": -42244.90
+        },
+        "mode": "polygon",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147470070",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": 79.74,
+              "dy": 22.83,
+              "dz": 16.68
+            },
+            "ra_id": "s1_out_ne_05",
+            "world": {
+              "x": -27638.30,
+              "y": -91419.30,
+              "z": -42216.20
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 2,
+            "local_m": {
+              "dx": 56.29,
+              "dy": -0.19,
+              "dz": 5.85
+            },
+            "world": {
+              "x": -29983.30,
+              "y": -93721.90,
+              "z": -43298.90
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 3,
+            "local_m": {
+              "dx": 45.79,
+              "dy": -38.75,
+              "dz": 15.96
+            },
+            "world": {
+              "x": -31033.40,
+              "y": -97577.60,
+              "z": -42287.50
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470071",
+            "hit_kind": "object",
+            "index": 4,
+            "local_m": {
+              "dx": 70.30,
+              "dy": -14.93,
+              "dz": 24.73
+            },
+            "ra_id": "s1_out_ne_04",
+            "world": {
+              "x": -28582.60,
+              "y": -95195.70,
+              "z": -41410.90
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470071",
+            "hit_kind": "object",
+            "index": 5,
+            "local_m": {
+              "dx": 78.21,
+              "dy": 1.19,
+              "dz": 18.73
+            },
+            "ra_id": "s1_out_ne_04",
+            "world": {
+              "x": -27791.30,
+              "y": -93583.80,
+              "z": -42011.20
+            }
+          }
+        ]
+      },
+      "camera": {
+        "forward": {
+          "x": 0.62,
+          "y": -0.26,
+          "z": -0.74
+        },
+        "local_m": {
+          "dx": 29.81,
+          "dy": -6.37,
+          "dz": 50.82
+        },
+        "rot": {
+          "pitch": -47.60,
+          "roll": 0,
+          "yaw": -22.60
+        },
+        "world": {
+          "x": -32631.70,
+          "y": -94339.60,
+          "z": -38801.60
+        }
+      },
+      "category": "general",
+      "comment": "Весьма существенная плешь, Я думаю можно отодвинуть извесняковые скалы ближе к масивным скалам и будет гуд",
+      "created_at": "2026-11-29 12:18:18",
+      "id": "T_20261129_121818_08",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -110.09,
+          "dy": -49.13,
+          "dz": 8.72
+        },
+        "world": {
+          "x": -46621.10,
+          "y": -98615.30,
+          "z": -43012.20
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -36.98,
+          "max_dy": -24.08,
+          "min_dx": -117.09,
+          "min_dy": -99.18
+        },
+        "center_local_m": {
+          "dx": -81.12,
+          "dy": -64.45,
+          "dz": 8.73
+        },
+        "center_world": {
+          "x": -43724.40,
+          "y": -100147.20,
+          "z": -43011.30
+        },
+        "mode": "polygon",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -117.09,
+              "dy": -24.08,
+              "dz": 9.99
+            },
+            "world": {
+              "x": -47321.40,
+              "y": -96110.70,
+              "z": -42884.40
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 2,
+            "local_m": {
+              "dx": -92.12,
+              "dy": -25.14,
+              "dz": 2.39
+            },
+            "world": {
+              "x": -44823.90,
+              "y": -96216.10,
+              "z": -43645.10
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 3,
+            "local_m": {
+              "dx": -75.57,
+              "dy": -77.17,
+              "dz": 1.39
+            },
+            "world": {
+              "x": -43169.40,
+              "y": -101419.10,
+              "z": -43744.40
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 4,
+            "local_m": {
+              "dx": -45.90,
+              "dy": -84.19,
+              "dz": 1.74
+            },
+            "world": {
+              "x": -40202.80,
+              "y": -102121.20,
+              "z": -43709.60
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470050",
+            "hit_kind": "object",
+            "index": 5,
+            "local_m": {
+              "dx": -36.98,
+              "dy": -99.18,
+              "dz": 17.75
+            },
+            "ra_id": "s1_out_nw_04",
+            "world": {
+              "x": -39310.40,
+              "y": -103620.50,
+              "z": -42109
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470054",
+            "hit_kind": "object",
+            "index": 6,
+            "local_m": {
+              "dx": -86.57,
+              "dy": -87.45,
+              "dz": 14.38
+            },
+            "ra_id": "s1_out_nw_02",
+            "world": {
+              "x": -44269.40,
+              "y": -102447.40,
+              "z": -42445.30
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470055",
+            "hit_kind": "object",
+            "index": 7,
+            "local_m": {
+              "dx": -113.61,
+              "dy": -53.93,
+              "dz": 13.42
+            },
+            "ra_id": "s1_out_nw_01",
+            "world": {
+              "x": -46973.20,
+              "y": -99095.60,
+              "z": -42541.60
+            }
+          }
+        ]
+      },
+      "camera": {
+        "forward": {
+          "x": -0.48,
+          "y": -0.33,
+          "z": -0.81
+        },
+        "local_m": {
+          "dx": -77.29,
+          "dy": -26.38,
+          "dz": 63.87
+        },
+        "rot": {
+          "pitch": -54.10,
+          "roll": 0,
+          "yaw": -145.30
+        },
+        "world": {
+          "x": -43341.30,
+          "y": -96340.70,
+          "z": -37497
+        }
+      },
+      "category": "general",
+      "comment": "Скалы стоят слишкмо далеко друг от друга, между ними много плешей, создается ощущение что это не скала монолитная, а кучка камушков.",
+      "created_at": "2026-11-29 12:20:36",
+      "id": "T_20261129_122036_09",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147470050",
+        "local_m": {
+          "dx": -131.52,
+          "dy": -62.64,
+          "dz": 34.66
+        },
+        "ra_id": "s1_out_nw_05",
+        "world": {
+          "x": -48764.20,
+          "y": -99966.80,
+          "z": -40417.30
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -125.16,
+          "max_dy": -39.61,
+          "min_dx": -140.06,
+          "min_dy": -65.07
+        },
+        "center_local_m": {
+          "dx": -132.61,
+          "dy": -52.34,
+          "dz": 24.71
+        },
+        "center_world": {
+          "x": -48873.40,
+          "y": -98936.60,
+          "z": -41412.90
+        },
+        "mode": "line",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147470072",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": -140.06,
+              "dy": -39.61,
+              "dz": 25.19
+            },
+            "ra_id": "s1_out_sw_01",
+            "world": {
+              "x": -49618.10,
+              "y": -97663.30,
+              "z": -41364.70
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470060",
+            "hit_kind": "object",
+            "index": 2,
+            "local_m": {
+              "dx": -125.16,
+              "dy": -65.07,
+              "dz": 24.23
+            },
+            "ra_id": "s1_out_nw_01",
+            "world": {
+              "x": -48128.70,
+              "y": -100209.90,
+              "z": -41461.10
+            }
+          }
+        ],
+        "radius_m": 10
+      },
+      "camera": {
+        "forward": {
+          "x": -0.68,
+          "y": -0.23,
+          "z": -0.70
+        },
+        "local_m": {
+          "dx": -104.75,
+          "dy": -53.69,
+          "dz": 62.48
+        },
+        "rot": {
+          "pitch": -44.60,
+          "roll": 0,
+          "yaw": -161.50
+        },
+        "world": {
+          "x": -46087.10,
+          "y": -99071.80,
+          "z": -37636
+        }
+      },
+      "category": "general",
+      "comment": "Между двумя большими скалами есть заметный перепад высот который выглядит неестественно, я думаю стоит его прикрыть более мелкими камнями",
+      "created_at": "2026-11-29 12:31:29",
+      "id": "T_20261129_123129_01",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -87.67,
+          "dy": 12.92,
+          "dz": 11.17
+        },
+        "world": {
+          "x": -44379.20,
+          "y": -92410.30,
+          "z": -42767.10
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -101.57,
+          "max_dy": 4.43,
+          "min_dx": -101.57,
+          "min_dy": 4.43
+        },
+        "center_local_m": {
+          "dx": -101.57,
+          "dy": 4.43,
+          "dz": 12.48
+        },
+        "center_world": {
+          "x": -45769.60,
+          "y": -93260,
+          "z": -42635.70
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -101.57,
+              "dy": 4.43,
+              "dz": 12.48
+            },
+            "world": {
+              "x": -45769.60,
+              "y": -93260,
+              "z": -42635.70
+            }
+          }
+        ],
+        "radius_m": 10
+      },
+      "camera": {
+        "forward": {
+          "x": -0.26,
+          "y": 0.46,
+          "z": -0.85
+        },
+        "local_m": {
+          "dx": -72.08,
+          "dy": -15.25,
+          "dz": 62.67
+        },
+        "rot": {
+          "pitch": -58,
+          "roll": 0,
+          "yaw": 119
+        },
+        "world": {
+          "x": -42820.20,
+          "y": -95227.60,
+          "z": -37617
+        }
+      },
+      "category": "general",
+      "comment": "плешь",
+      "created_at": "2026-11-29 12:31:49",
+      "id": "T_20261129_123149_02",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -27.39,
+          "dy": 58.05,
+          "dz": 15.70
+        },
+        "world": {
+          "x": -38351.40,
+          "y": -87897.70,
+          "z": -42313.50
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -27.21,
+          "max_dy": 58.19,
+          "min_dx": -27.21,
+          "min_dy": 58.19
+        },
+        "center_local_m": {
+          "dx": -27.21,
+          "dy": 58.19,
+          "dz": 15.69
+        },
+        "center_world": {
+          "x": -38333.30,
+          "y": -87883.50,
+          "z": -42315
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -27.21,
+              "dy": 58.19,
+              "dz": 15.69
+            },
+            "world": {
+              "x": -38333.30,
+              "y": -87883.50,
+              "z": -42315
+            }
+          }
+        ],
+        "radius_m": 10
+      },
+      "camera": {
+        "forward": {
+          "x": -0.05,
+          "y": 0.48,
+          "z": -0.88
+        },
+        "local_m": {
+          "dx": -24.80,
+          "dy": 32.58,
+          "dz": 62.70
+        },
+        "rot": {
+          "pitch": -61.40,
+          "roll": 0,
+          "yaw": 95.80
+        },
+        "world": {
+          "x": -38092.80,
+          "y": -90444.90,
+          "z": -37613.50
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:31:59",
+      "id": "T_20261129_123159_03",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": 30.25,
+          "dy": -48.94,
+          "dz": 15.98
+        },
+        "world": {
+          "x": -32587.10,
+          "y": -98596.20,
+          "z": -42285.40
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 30.21,
+          "max_dy": -47.87,
+          "min_dx": 30.21,
+          "min_dy": -47.87
+        },
+        "center_local_m": {
+          "dx": 30.21,
+          "dy": -47.87,
+          "dz": 15.36
+        },
+        "center_world": {
+          "x": -32590.90,
+          "y": -98489.70,
+          "z": -42347.80
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 30.21,
+              "dy": -47.87,
+              "dz": 15.36
+            },
+            "world": {
+              "x": -32590.90,
+              "y": -98489.70,
+              "z": -42347.80
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.14,
+          "y": -0.46,
+          "z": -0.88
+        },
+        "local_m": {
+          "dx": 21.30,
+          "dy": -19.91,
+          "dz": 72.01
+        },
+        "rot": {
+          "pitch": -61.50,
+          "roll": 0,
+          "yaw": -72.90
+        },
+        "world": {
+          "x": -33482.30,
+          "y": -95693.10,
+          "z": -36682.90
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:32:13",
+      "id": "T_20261129_123213_04",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147469970",
+        "local_m": {
+          "dx": -128.46,
+          "dy": -49.76,
+          "dz": 39.24
+        },
+        "ra_id": "s1_nw_step_02",
+        "world": {
+          "x": -48458.40,
+          "y": -98678.10,
+          "z": -39959.60
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.49,
+          "y": -0.19,
+          "z": -0.85
+        },
+        "local_m": {
+          "dx": -117.02,
+          "dy": -45.43,
+          "dz": 58.89
+        },
+        "rot": {
+          "pitch": -58.10,
+          "roll": 0,
+          "yaw": -159.30
+        },
+        "world": {
+          "x": -47314.10,
+          "y": -98245.80,
+          "z": -37994.70
+        }
+      },
+      "category": "general",
+      "comment": "Эти скалы коричневые, из другой части карьера, эта часть угольная и скалы должны быть соотвестсвующие",
+      "created_at": "2026-11-29 12:39:52",
+      "id": "T_20261129_123952_01",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147469971",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -49012.50,
+            "y": -97733.20,
+            "z": -40069.30
+          },
+          "local_m": {
+            "dx": -139,
+            "dy": -41,
+            "dz": 11.76
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_nw_step_01",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": 2.90,
+            "roll": -1.20,
+            "yaw": -164
+          },
+          "scale": {
+            "x": 0.44,
+            "y": 0.44,
+            "z": 0.44
+          },
+          "site": "quarry",
+          "world": {
+            "x": -49512,
+            "y": -97803,
+            "z": -42708
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469970",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -48873.90,
+            "y": -99390.40,
+            "z": -40298.40
+          },
+          "local_m": {
+            "dx": -132.50,
+            "dy": -52.50,
+            "dz": 10.57
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_nw_step_02",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": 2,
+            "roll": 1.10,
+            "yaw": -34.90
+          },
+          "scale": {
+            "x": 0.48,
+            "y": 0.48,
+            "z": 0.48
+          },
+          "site": "quarry",
+          "world": {
+            "x": -48862,
+            "y": -98953,
+            "z": -42826.70
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469969",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -47934.40,
+            "y": -99833.10,
+            "z": -40303.90
+          },
+          "local_m": {
+            "dx": -125.50,
+            "dy": -64.50,
+            "dz": 8.66
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_nw_step_03",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": 1.90,
+            "roll": -3,
+            "yaw": 165
+          },
+          "scale": {
+            "x": 0.43,
+            "y": 0.43,
+            "z": 0.43
+          },
+          "site": "quarry",
+          "world": {
+            "x": -48162,
+            "y": -100153,
+            "z": -43017.50
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147470101",
+        "local_m": {
+          "dx": -16.10,
+          "dy": 46.49,
+          "dz": 7.94
+        },
+        "ra_id": "s1_sw_bench_05",
+        "world": {
+          "x": -37222.80,
+          "y": -89053.10,
+          "z": -43090.10
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.42,
+          "y": 0.82,
+          "z": -0.40
+        },
+        "local_m": {
+          "dx": 13.56,
+          "dy": -10.63,
+          "dz": 35.66
+        },
+        "rot": {
+          "pitch": -23.30,
+          "roll": 0,
+          "yaw": 117.40
+        },
+        "world": {
+          "x": -34256.50,
+          "y": -94765.30,
+          "z": -40318.10
+        }
+      },
+      "category": "general",
+      "comment": "Скалы крайне небольшие при этом разкиданы далеко друг от друга. Они не формируют медный биом как нам нужно от слова совсем. В сравнении с другими скалами выглядит очень мало и мелко. Думаю нужна кардинальная переделка Южной/юго западной скалы (медной)",
+      "created_at": "2026-11-29 12:42:21",
+      "id": "T_20261129_124221_02",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147470105",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -42687.40,
+            "y": -93143.70,
+            "z": -42619.20
+          },
+          "local_m": {
+            "dx": -76,
+            "dy": 8,
+            "dz": -1.96
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_sw_bench_01",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": -0.80,
+            "roll": -4.40,
+            "yaw": 72.10
+          },
+          "scale": {
+            "x": 0.24,
+            "y": 0.24,
+            "z": 0.24
+          },
+          "site": "quarry",
+          "world": {
+            "x": -43212,
+            "y": -92903,
+            "z": -44080
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147470104",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -41941.40,
+            "y": -91665.90,
+            "z": -42754.90
+          },
+          "local_m": {
+            "dx": -66,
+            "dy": 24,
+            "dz": 0.82
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_sw_bench_02",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": -1.40,
+            "roll": 0,
+            "yaw": -125
+          },
+          "scale": {
+            "x": 0.26,
+            "y": 0.26,
+            "z": 0.26
+          },
+          "site": "quarry",
+          "world": {
+            "x": -42212,
+            "y": -91303,
+            "z": -43801.40
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147470103",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -40596.10,
+            "y": -90441.40,
+            "z": -42520.80
+          },
+          "local_m": {
+            "dx": -52,
+            "dy": 38,
+            "dz": 2.41
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_sw_bench_03",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": -1.10,
+            "roll": -4.80,
+            "yaw": 68.10
+          },
+          "scale": {
+            "x": 0.28,
+            "y": 0.28,
+            "z": 0.28
+          },
+          "site": "quarry",
+          "world": {
+            "x": -40812,
+            "y": -89903,
+            "z": -43642.50
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147470102",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -39403.10,
+            "y": -89584,
+            "z": -42493.90
+          },
+          "local_m": {
+            "dx": -34,
+            "dy": 48,
+            "dz": 3.31
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_sw_bench_04",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": 2.20,
+            "roll": 0.40,
+            "yaw": -43.90
+          },
+          "scale": {
+            "x": 0.30,
+            "y": 0.30,
+            "z": 0.30
+          },
+          "site": "quarry",
+          "world": {
+            "x": -39012,
+            "y": -88903,
+            "z": -43553.30
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147470101",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -37167.30,
+            "y": -89117.90,
+            "z": -42778.90
+          },
+          "local_m": {
+            "dx": -14,
+            "dy": 52,
+            "dz": 1.06
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_sw_bench_05",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": -2.30,
+            "roll": -2.90,
+            "yaw": 21.10
+          },
+          "scale": {
+            "x": 0.28,
+            "y": 0.28,
+            "z": 0.28
+          },
+          "site": "quarry",
+          "world": {
+            "x": -37012,
+            "y": -88503,
+            "z": -43777.50
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147470100",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -35474,
+            "y": -88798,
+            "z": -42866.80
+          },
+          "local_m": {
+            "dx": 6,
+            "dy": 52,
+            "dz": -0.64
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_sw_bench_06",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": 2,
+            "roll": 0.50,
+            "yaw": -37.90
+          },
+          "scale": {
+            "x": 0.26,
+            "y": 0.26,
+            "z": 0.26
+          },
+          "site": "quarry",
+          "world": {
+            "x": -35012,
+            "y": -88503,
+            "z": -43947.70
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147470099",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -33167,
+            "y": -88819.80,
+            "z": -43041.10
+          },
+          "local_m": {
+            "dx": 26,
+            "dy": 52,
+            "dz": -1.93
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_sw_bench_07",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": -1.80,
+            "roll": -2.30,
+            "yaw": 25.10
+          },
+          "scale": {
+            "x": 0.23,
+            "y": 0.23,
+            "z": 0.23
+          },
+          "site": "quarry",
+          "world": {
+            "x": -33012,
+            "y": -88503,
+            "z": -44077.10
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -3.02,
+          "dy": -82.19,
+          "dz": 13.89
+        },
+        "world": {
+          "x": -35914.40,
+          "y": -101922,
+          "z": -42495
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -2.85,
+          "max_dy": -82.28,
+          "min_dx": -2.85,
+          "min_dy": -82.28
+        },
+        "center_local_m": {
+          "dx": -2.85,
+          "dy": -82.28,
+          "dz": 13.99
+        },
+        "center_world": {
+          "x": -35897.20,
+          "y": -101930.70,
+          "z": -42485.10
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -2.85,
+              "dy": -82.28,
+              "dz": 13.99
+            },
+            "world": {
+              "x": -35897.20,
+              "y": -101930.70,
+              "z": -42485.10
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.13,
+          "y": -0.11,
+          "z": -0.99
+        },
+        "local_m": {
+          "dx": -9.67,
+          "dy": -76.49,
+          "dz": 64.34
+        },
+        "rot": {
+          "pitch": -80.10,
+          "roll": 0,
+          "yaw": -40.70
+        },
+        "world": {
+          "x": -36579.10,
+          "y": -101351.20,
+          "z": -37450.10
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:42:40",
+      "id": "T_20261129_124240_03",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147469987",
+        "local_m": {
+          "dx": 49.95,
+          "dy": -33.97,
+          "dz": 20.62
+        },
+        "ra_id": "s1_ne_back_01",
+        "world": {
+          "x": -30617.40,
+          "y": -97099.50,
+          "z": -41821.30
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 51.27,
+          "max_dy": -34.79,
+          "min_dx": 51.27,
+          "min_dy": -34.79
+        },
+        "center_local_m": {
+          "dx": 51.27,
+          "dy": -34.79,
+          "dz": 16.65
+        },
+        "center_world": {
+          "x": -30485,
+          "y": -97181.30,
+          "z": -42218.40
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 51.27,
+              "dy": -34.79,
+              "dz": 16.65
+            },
+            "world": {
+              "x": -30485,
+              "y": -97181.30,
+              "z": -42218.40
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.05,
+          "y": 0.03,
+          "z": -1
+        },
+        "local_m": {
+          "dx": 52.22,
+          "dy": -35.26,
+          "dz": 64.32
+        },
+        "rot": {
+          "pitch": -86.60,
+          "roll": 0,
+          "yaw": 150.50
+        },
+        "world": {
+          "x": -30389.90,
+          "y": -97228.20,
+          "z": -37451.80
+        }
+      },
+      "category": "general",
+      "comment": "",
+      "created_at": "2026-11-29 12:43:06",
+      "id": "T_20261129_124306_04",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147469985",
+        "local_m": {
+          "dx": 86.24,
+          "dy": 7.20,
+          "dz": 33.41
+        },
+        "ra_id": "s1_ne_back_03",
+        "world": {
+          "x": -26988.70,
+          "y": -92982.20,
+          "z": -40542.70
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 110.85,
+          "max_dy": 33.11,
+          "min_dx": 83.26,
+          "min_dy": 2.57
+        },
+        "center_local_m": {
+          "dx": 96.98,
+          "dy": 18.32,
+          "dz": 20.55
+        },
+        "center_world": {
+          "x": -25914.80,
+          "y": -91870.50,
+          "z": -41828.80
+        },
+        "mode": "polygon",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 110.85,
+              "dy": 2.57,
+              "dz": 26.52
+            },
+            "world": {
+              "x": -24526.80,
+              "y": -93445.90,
+              "z": -41231.40
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470074",
+            "hit_kind": "object",
+            "index": 2,
+            "local_m": {
+              "dx": 83.26,
+              "dy": 14.01,
+              "dz": 17.96
+            },
+            "ra_id": "s1_out_ne_05",
+            "world": {
+              "x": -27286.10,
+              "y": -92301.20,
+              "z": -42087.30
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470074",
+            "hit_kind": "object",
+            "index": 3,
+            "local_m": {
+              "dx": 84.51,
+              "dy": 33.11,
+              "dz": 19.01
+            },
+            "ra_id": "s1_out_ne_05",
+            "world": {
+              "x": -27161.10,
+              "y": -90391.90,
+              "z": -41982.90
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147470074",
+            "hit_kind": "object",
+            "index": 4,
+            "local_m": {
+              "dx": 109.27,
+              "dy": 23.59,
+              "dz": 18.70
+            },
+            "ra_id": "s1_out_ne_05",
+            "world": {
+              "x": -24685.10,
+              "y": -91343.10,
+              "z": -42013.60
+            }
+          }
+        ]
+      },
+      "camera": {
+        "forward": {
+          "x": 0.09,
+          "y": -0.73,
+          "z": -0.68
+        },
+        "local_m": {
+          "dx": 83.63,
+          "dy": 27.81,
+          "dz": 52.65
+        },
+        "rot": {
+          "pitch": -42.80,
+          "roll": 0,
+          "yaw": -82.80
+        },
+        "world": {
+          "x": -27248.90,
+          "y": -90921.50,
+          "z": -38619
+        }
+      },
+      "category": "general",
+      "comment": "Плешь",
+      "created_at": "2026-11-29 12:44:04",
+      "id": "T_20261129_124404_05",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147444266",
+        "local_m": {
+          "dx": 88.89,
+          "dy": 17.90,
+          "dz": 26.49
+        },
+        "ra_id": "s1_ne_fill_04",
+        "world": {
+          "x": -26723.50,
+          "y": -91912.30,
+          "z": -41234.30
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 87.87,
+          "max_dy": 34.32,
+          "min_dx": 83.32,
+          "min_dy": 14.48
+        },
+        "center_local_m": {
+          "dx": 85.60,
+          "dy": 24.40,
+          "dz": 17.75
+        },
+        "center_world": {
+          "x": -27052.80,
+          "y": -91262.90,
+          "z": -42108.80
+        },
+        "mode": "line",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147444323",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": 83.32,
+              "dy": 14.48,
+              "dz": 16.84
+            },
+            "ra_id": "s1_out_ne_05",
+            "world": {
+              "x": -27279.80,
+              "y": -92254.80,
+              "z": -42199.30
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147444323",
+            "hit_kind": "object",
+            "index": 2,
+            "local_m": {
+              "dx": 87.87,
+              "dy": 34.32,
+              "dz": 18.66
+            },
+            "ra_id": "s1_out_ne_05",
+            "world": {
+              "x": -26825.80,
+              "y": -90271,
+              "z": -42018.30
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": 0.36,
+          "y": -0.06,
+          "z": -0.93
+        },
+        "local_m": {
+          "dx": 82.42,
+          "dy": 19.07,
+          "dz": 43.38
+        },
+        "rot": {
+          "pitch": -68.70,
+          "roll": 0,
+          "yaw": -10.20
+        },
+        "world": {
+          "x": -27370.30,
+          "y": -91795.40,
+          "z": -39545.60
+        }
+      },
+      "category": "general",
+      "comment": "плешь",
+      "created_at": "2026-11-29 12:59:25",
+      "id": "T_20261129_125925_06",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -43.73,
+          "dy": -95.42,
+          "dz": 3.70
+        },
+        "world": {
+          "x": -39985,
+          "y": -103244.40,
+          "z": -43514.20
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -43.86,
+          "max_dy": -95.71,
+          "min_dx": -43.86,
+          "min_dy": -95.71
+        },
+        "center_local_m": {
+          "dx": -43.86,
+          "dy": -95.71,
+          "dz": 3.80
+        },
+        "center_world": {
+          "x": -39997.90,
+          "y": -103274,
+          "z": -43503.60
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -43.86,
+              "dy": -95.71,
+              "dz": 3.80
+            },
+            "world": {
+              "x": -39997.90,
+              "y": -103274,
+              "z": -43503.60
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.02,
+          "y": -0.07,
+          "z": -1
+        },
+        "local_m": {
+          "dx": -42.69,
+          "dy": -91.63,
+          "dz": 60.16
+        },
+        "rot": {
+          "pitch": -86,
+          "roll": 0,
+          "yaw": -105.30
+        },
+        "world": {
+          "x": -39881.50,
+          "y": -102865.60,
+          "z": -37867.90
+        }
+      },
+      "category": "general",
+      "comment": "плешь",
+      "created_at": "2026-11-29 12:59:45",
+      "id": "T_20261129_125945_07",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147444305",
+        "local_m": {
+          "dx": -109.81,
+          "dy": -75.71,
+          "dz": 30.33
+        },
+        "ra_id": "s1_out_nw_b2",
+        "world": {
+          "x": -46593.60,
+          "y": -101273.90,
+          "z": -40851.30
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -92.49,
+          "max_dy": -54.46,
+          "min_dx": -116.71,
+          "min_dy": -55.92
+        },
+        "center_local_m": {
+          "dx": -104.60,
+          "dy": -55.19,
+          "dz": 12.70
+        },
+        "center_world": {
+          "x": -46072.30,
+          "y": -99221.70,
+          "z": -42613.90
+        },
+        "mode": "line",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147444310",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": -116.71,
+              "dy": -54.46,
+              "dz": 21
+            },
+            "ra_id": "s1_out_nw_01",
+            "world": {
+              "x": -47282.90,
+              "y": -99148.90,
+              "z": -41784.30
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 2,
+            "local_m": {
+              "dx": -92.49,
+              "dy": -55.92,
+              "dz": 4.40
+            },
+            "world": {
+              "x": -44861.70,
+              "y": -99294.50,
+              "z": -43443.60
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.64,
+          "y": -0.39,
+          "z": -0.66
+        },
+        "local_m": {
+          "dx": -81.68,
+          "dy": -58.33,
+          "dz": 59.67
+        },
+        "rot": {
+          "pitch": -41.60,
+          "roll": 0,
+          "yaw": -148.30
+        },
+        "world": {
+          "x": -43780.60,
+          "y": -99535.50,
+          "z": -37916.90
+        }
+      },
+      "category": "general",
+      "comment": "плешь",
+      "created_at": "2026-11-29 13:00:08",
+      "id": "T_20261129_130008_08",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147444309",
+        "local_m": {
+          "dx": -110.79,
+          "dy": -83.20,
+          "dz": 22.84
+        },
+        "ra_id": "s1_out_nw_02",
+        "world": {
+          "x": -46691.20,
+          "y": -102022.80,
+          "z": -41599.80
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -109.67,
+          "max_dy": -83.01,
+          "min_dx": -109.67,
+          "min_dy": -83.01
+        },
+        "center_local_m": {
+          "dx": -109.67,
+          "dy": -83,
+          "dz": 22.84
+        },
+        "center_world": {
+          "x": -46579.50,
+          "y": -102003.10,
+          "z": -41599.70
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147444309",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": -109.67,
+              "dy": -83.01,
+              "dz": 22.84
+            },
+            "ra_id": "s1_out_nw_02",
+            "world": {
+              "x": -46579.50,
+              "y": -102003.10,
+              "z": -41599.70
+            }
+          }
+        ],
+        "radius_m": 10
+      },
+      "camera": {
+        "forward": {
+          "x": -0.10,
+          "y": -0.09,
+          "z": -0.99
+        },
+        "local_m": {
+          "dx": -106.96,
+          "dy": -79.98,
+          "dz": 60.16
+        },
+        "rot": {
+          "pitch": -82.40,
+          "roll": 0,
+          "yaw": -139.90
+        },
+        "world": {
+          "x": -46308.70,
+          "y": -101700.20,
+          "z": -37867.60
+        }
+      },
+      "category": "general",
+      "comment": "плешь",
+      "created_at": "2026-11-29 13:00:22",
+      "id": "T_20261129_130022_09",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147470042",
+        "local_m": {
+          "dx": 43.54,
+          "dy": -9.05,
+          "dz": 6.44
+        },
+        "ra_id": "s1_ne_bench_05",
+        "world": {
+          "x": -31258.30,
+          "y": -94607.90,
+          "z": -43239.60
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": 0.71,
+          "y": -0.64,
+          "z": -0.28
+        },
+        "local_m": {
+          "dx": 28.81,
+          "dy": 4.26,
+          "dz": 12.27
+        },
+        "rot": {
+          "pitch": -16.40,
+          "roll": 0,
+          "yaw": -42.10
+        },
+        "world": {
+          "x": -32730.90,
+          "y": -93276.20,
+          "z": -42656.90
+        }
+      },
+      "category": "general",
+      "comment": "коричневые скалы в извесняковом биоме",
+      "created_at": "2026-11-29 13:58:54",
+      "id": "T_20261129_135854_01",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147469039",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -31601.70,
+            "y": -94610.20,
+            "z": -43356.10
+          },
+          "local_m": {
+            "dx": 41.03,
+            "dy": -10.81,
+            "dz": 3.21
+          },
+          "mesh": "/Game/Forest/Content/Rocks/Boulder/SM_Boulder10.SM_Boulder10",
+          "ra_id": "s2_heap_l2_med_6",
+          "ra_key": "BOULDER_10",
+          "rot": {
+            "pitch": -6.90,
+            "roll": -38.30,
+            "yaw": 63.60
+          },
+          "scale": {
+            "x": 1.86,
+            "y": 1.86,
+            "z": 1.86
+          },
+          "site": "quarry",
+          "world": {
+            "x": -31509,
+            "y": -94784,
+            "z": -43562.90
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469045",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -30874.70,
+            "y": -94438,
+            "z": -43148.90
+          },
+          "local_m": {
+            "dx": 48.02,
+            "dy": -8.58,
+            "dz": 4.55
+          },
+          "mesh": "/Game/Forest/Content/Rocks/Boulder/SM_Boulder10.SM_Boulder10",
+          "ra_id": "s2_heap_l2_anc_5",
+          "ra_key": "BOULDER_10",
+          "rot": {
+            "pitch": -3.50,
+            "roll": 5,
+            "yaw": -128.90
+          },
+          "scale": {
+            "x": 1.98,
+            "y": 1.98,
+            "z": 1.98
+          },
+          "site": "quarry",
+          "world": {
+            "x": -30810,
+            "y": -94561,
+            "z": -43429.20
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147469805",
+        "local_m": {
+          "dx": -72.11,
+          "dy": -50.40,
+          "dz": 0.91
+        },
+        "ra_id": "s2_heap_c1_med_6",
+        "world": {
+          "x": -42823.40,
+          "y": -98743.10,
+          "z": -43792.40
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.70,
+          "y": 0.10,
+          "z": -0.71
+        },
+        "local_m": {
+          "dx": -60.37,
+          "dy": -52.05,
+          "dz": 12.93
+        },
+        "rot": {
+          "pitch": -45.40,
+          "roll": 0,
+          "yaw": 172
+        },
+        "world": {
+          "x": -41649.40,
+          "y": -98907.20,
+          "z": -42590.70
+        }
+      },
+      "category": "general",
+      "comment": "коричневые скалы в угольном биоме",
+      "created_at": "2026-11-29 13:59:24",
+      "id": "T_20261129_135924_02",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147469797",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -42262.30,
+            "y": -98672.60,
+            "z": -43729.70
+          },
+          "local_m": {
+            "dx": -67.09,
+            "dy": -49.65,
+            "dz": 0.50
+          },
+          "mesh": "/Game/Brushify/Materials/Landscape/ProceduralMeshes/Rocks/Slab_02/S_Cliff_Slab_02.S_Cliff_Slab_02",
+          "ra_id": "s2_heap_c1_frg_5",
+          "ra_key": "CLIFF_SLAB_2",
+          "rot": {
+            "pitch": 2.60,
+            "roll": -7.60,
+            "yaw": 42.40
+          },
+          "scale": {
+            "x": 1.45,
+            "y": 1.45,
+            "z": 1.45
+          },
+          "site": "quarry",
+          "world": {
+            "x": -42321,
+            "y": -98668,
+            "z": -43833.40
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469799",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -42609.40,
+            "y": -98622.30,
+            "z": -43786.10
+          },
+          "local_m": {
+            "dx": -70.88,
+            "dy": -49.01,
+            "dz": 0.65
+          },
+          "mesh": "/Game/Brushify/Materials/Landscape/ProceduralMeshes/Rocks/Rock_03/S_Rock_03_Desert.S_Rock_03_Desert",
+          "ra_id": "s2_heap_c1_frg_3",
+          "ra_key": "DES_ROCK_03",
+          "rot": {
+            "pitch": -7.10,
+            "roll": -4.40,
+            "yaw": 150.40
+          },
+          "scale": {
+            "x": 1.45,
+            "y": 1.45,
+            "z": 1.45
+          },
+          "site": "quarry",
+          "world": {
+            "x": -42700,
+            "y": -98604,
+            "z": -43819.10
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -9.76,
+          "dy": -15.29,
+          "dz": 0.96
+        },
+        "world": {
+          "x": -36587.90,
+          "y": -95231.30,
+          "z": -43788
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.24,
+          "y": -0.85,
+          "z": -0.46
+        },
+        "local_m": {
+          "dx": -6.56,
+          "dy": -4.04,
+          "dz": 7
+        },
+        "rot": {
+          "pitch": -27.30,
+          "roll": 0,
+          "yaw": -105.90
+        },
+        "world": {
+          "x": -36267.80,
+          "y": -94106.50,
+          "z": -43183.70
+        }
+      },
+      "category": "general",
+      "comment": "странные текстуры у этих обьевтов, существенно отличаются от подобных, сложно описать в чем проблема, но текстуры как будто натянули не правильно, либо маштаб у них не правильный",
+      "created_at": "2026-11-29 14:01:30",
+      "id": "T_20261129_140130_03",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147469839",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -37628.40,
+            "y": -90564.90,
+            "z": -43444.20
+          },
+          "local_m": {
+            "dx": -22.50,
+            "dy": 33,
+            "dz": 3.66
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryStockpile_B.SM_QuarryStockpile_B",
+          "ra_id": "s2_pile_iron",
+          "ra_key": "SM_QuarryStockpile_B",
+          "rot": {
+            "pitch": -3,
+            "roll": 5.40,
+            "yaw": -65.10
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -37862,
+            "y": -90403,
+            "z": -43517.50
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469823",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -35504.10,
+            "y": -92447.50,
+            "z": -43705.30
+          },
+          "local_m": {
+            "dx": 1.50,
+            "dy": 12.50,
+            "dz": 0.14
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryStockpile_A.SM_QuarryStockpile_A",
+          "ra_id": "s2_pile_hub_ore",
+          "ra_key": "SM_QuarryStockpile_A",
+          "rot": {
+            "pitch": -0.60,
+            "roll": 0,
+            "yaw": 122
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -35462,
+            "y": -92453,
+            "z": -43869.40
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469832",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -36688.80,
+            "y": -94320.60,
+            "z": -43756.20
+          },
+          "local_m": {
+            "dx": -11.50,
+            "dy": -6.50,
+            "dz": -0.21
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryStockpile_A.SM_QuarryStockpile_A",
+          "ra_id": "s2_pile_gravel",
+          "ra_key": "SM_QuarryStockpile_A",
+          "rot": {
+            "pitch": 0.30,
+            "roll": -0.30,
+            "yaw": 38
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -36762,
+            "y": -94353,
+            "z": -43905.20
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469849",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -33839.80,
+            "y": -96890.60,
+            "z": -43413.10
+          },
+          "local_m": {
+            "dx": 18,
+            "dy": -32,
+            "dz": 3.08
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryStockpile_A.SM_QuarryStockpile_A",
+          "ra_id": "s2_pile_lime",
+          "ra_key": "SM_QuarryStockpile_A",
+          "rot": {
+            "pitch": 9.80,
+            "roll": -4.60,
+            "yaw": 144.40
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -33812,
+            "y": -96903,
+            "z": -43575.30
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -79.16,
+          "dy": -1.83,
+          "dz": 4.14
+        },
+        "world": {
+          "x": -43527.90,
+          "y": -93886,
+          "z": -43469.90
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -73.96,
+          "max_dy": 3.17,
+          "min_dx": -101.91,
+          "min_dy": -25.23
+        },
+        "center_local_m": {
+          "dx": -86.35,
+          "dy": -13.69,
+          "dz": 3.44
+        },
+        "center_world": {
+          "x": -44247.60,
+          "y": -95071.50,
+          "z": -43540
+        },
+        "mode": "polygon",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": -79.48,
+              "dy": 3.17,
+              "dz": 5.93
+            },
+            "world": {
+              "x": -43559.80,
+              "y": -93385.40,
+              "z": -43290.90
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 2,
+            "local_m": {
+              "dx": -73.96,
+              "dy": 1.82,
+              "dz": 4.41
+            },
+            "world": {
+              "x": -43007.80,
+              "y": -93521,
+              "z": -43442.60
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 3,
+            "local_m": {
+              "dx": -93.09,
+              "dy": -18.22,
+              "dz": 2.84
+            },
+            "world": {
+              "x": -44921.50,
+              "y": -95524.90,
+              "z": -43600
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 4,
+            "local_m": {
+              "dx": -83.79,
+              "dy": -21.28,
+              "dz": 1.57
+            },
+            "world": {
+              "x": -43991.30,
+              "y": -95830.80,
+              "z": -43726.70
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 5,
+            "local_m": {
+              "dx": -85.90,
+              "dy": -25.23,
+              "dz": 1.64
+            },
+            "world": {
+              "x": -44201.90,
+              "y": -96225.70,
+              "z": -43720.30
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 6,
+            "local_m": {
+              "dx": -101.91,
+              "dy": -22.39,
+              "dz": 4.24
+            },
+            "world": {
+              "x": -45803.30,
+              "y": -95941.30,
+              "z": -43459.80
+            }
+          }
+        ]
+      },
+      "camera": {
+        "forward": {
+          "x": -0.78,
+          "y": 0.12,
+          "z": -0.62
+        },
+        "local_m": {
+          "dx": -62.53,
+          "dy": -4.43,
+          "dz": 17.27
+        },
+        "rot": {
+          "pitch": -38,
+          "roll": 0,
+          "yaw": 171.10
+        },
+        "world": {
+          "x": -41865.80,
+          "y": -94145.80,
+          "z": -42157.30
+        }
+      },
+      "category": "general",
+      "comment": "добавить мелких камней в область под большие скалы",
+      "created_at": "2026-11-29 14:02:53",
+      "id": "T_20261129_140253_04",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147469839",
+        "local_m": {
+          "dx": -22.79,
+          "dy": 31.84,
+          "dz": 5.28
+        },
+        "ra_id": "s2_pile_iron",
+        "world": {
+          "x": -37891.40,
+          "y": -90519,
+          "z": -43355.90
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.18,
+          "y": 0.92,
+          "z": -0.36
+        },
+        "local_m": {
+          "dx": -16.76,
+          "dy": 0.38,
+          "dz": 17.58
+        },
+        "rot": {
+          "pitch": -21,
+          "roll": 0,
+          "yaw": 100.90
+        },
+        "world": {
+          "x": -37288,
+          "y": -93664.30,
+          "z": -42126
+        }
+      },
+      "category": "general",
+      "comment": "С этими обьектами явно что-то не то. Я даже не знаю что это, текстуры на них тоже лежат криво. Я думаю их стоит удалить в целом ибо это не скалы.",
+      "created_at": "2026-11-29 14:04:54",
+      "id": "T_20261129_140454_05",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147469874",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -38900.70,
+            "y": -89934.70,
+            "z": -42976.60
+          },
+          "local_m": {
+            "dx": -34.40,
+            "dy": 38.40,
+            "dz": 7.39
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_iron_1",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": -171.60
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -39052,
+            "y": -89863,
+            "z": -43145.10
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469873",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -38367.50,
+            "y": -89771.80,
+            "z": -43130.80
+          },
+          "local_m": {
+            "dx": -29,
+            "dy": 39.20,
+            "dz": 6.04
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_iron_2",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": -171.60
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -38512,
+            "y": -89783,
+            "z": -43279.30
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469868",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -37854.80,
+            "y": -89695.80,
+            "z": -43160.80
+          },
+          "local_m": {
+            "dx": -23.60,
+            "dy": 40,
+            "dz": 5.52
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_iron_3",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": -171.60
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -37972,
+            "y": -89703,
+            "z": -43331.70
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469883",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -32327,
+            "y": -95684.50,
+            "z": -43323.40
+          },
+          "local_m": {
+            "dx": 32.50,
+            "dy": -19.60,
+            "dz": 3.24
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_lime_b_2",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 51.50
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -32362,
+            "y": -95663,
+            "z": -43559.40
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469884",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -32792.50,
+            "y": -96039.90,
+            "z": -43370
+          },
+          "local_m": {
+            "dx": 29,
+            "dy": -24,
+            "dz": 3.68
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_lime_b_1",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 51.50
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -32712,
+            "y": -96103,
+            "z": -43516
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469897",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -36226.40,
+            "y": -99457,
+            "z": -43425.30
+          },
+          "local_m": {
+            "dx": -5.80,
+            "dy": -57.50,
+            "dz": 3.40
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_lime_a_2",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 17.50
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -36192,
+            "y": -99453,
+            "z": -43543.50
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469898",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -36784.60,
+            "y": -99549.20,
+            "z": -43423.20
+          },
+          "local_m": {
+            "dx": -11.20,
+            "dy": -59.20,
+            "dz": 2.90
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_lime_a_1",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 17.50
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -36732,
+            "y": -99623,
+            "z": -43594.20
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469913",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -40292.20,
+            "y": -100628.70,
+            "z": -43655.60
+          },
+          "local_m": {
+            "dx": -46.20,
+            "dy": -70,
+            "dz": 0.70
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_coal_3",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 25.60
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -40232,
+            "y": -100703,
+            "z": -43814.20
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469915",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -41090.90,
+            "y": -101012.30,
+            "z": -43643.10
+          },
+          "local_m": {
+            "dx": -56.20,
+            "dy": -74.80,
+            "dz": 0.77
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_coal_1",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 25.60
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -41232,
+            "y": -101183,
+            "z": -43806.90
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469914",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -40617.90,
+            "y": -100877.20,
+            "z": -43658.50
+          },
+          "local_m": {
+            "dx": -51.20,
+            "dy": -72.40,
+            "dz": 0.72
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryTimberWall.SM_QuarryTimberWall",
+          "ra_id": "s2_wall_coal_2",
+          "ra_key": "SM_QuarryTimberWall",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 25.60
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -40732,
+            "y": -100943,
+            "z": -43812
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147469991",
+        "local_m": {
+          "dx": 83.46,
+          "dy": 12.89,
+          "dz": 19.96
+        },
+        "ra_id": "s1_out_ne_05",
+        "world": {
+          "x": -27266.80,
+          "y": -92413.20,
+          "z": -41887.70
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 83.21,
+          "max_dy": 15.54,
+          "min_dx": 83.21,
+          "min_dy": 15.54
+        },
+        "center_local_m": {
+          "dx": 83.21,
+          "dy": 15.54,
+          "dz": 15.77
+        },
+        "center_world": {
+          "x": -27291.60,
+          "y": -92148.40,
+          "z": -42306.40
+        },
+        "mode": "circle",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147469991",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": 83.21,
+              "dy": 15.54,
+              "dz": 15.77
+            },
+            "ra_id": "s1_out_ne_05",
+            "world": {
+              "x": -27291.60,
+              "y": -92148.40,
+              "z": -42306.40
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.07,
+          "y": -0.23,
+          "z": -0.97
+        },
+        "local_m": {
+          "dx": 85.80,
+          "dy": 21.12,
+          "dz": 54.68
+        },
+        "rot": {
+          "pitch": -76.20,
+          "roll": 0,
+          "yaw": -105.90
+        },
+        "world": {
+          "x": -27032.10,
+          "y": -91590.70,
+          "z": -38415.90
+        }
+      },
+      "category": "general",
+      "comment": "плешь",
+      "created_at": "2026-11-29 14:07:41",
+      "id": "T_20261129_140741_06",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147469976",
+        "local_m": {
+          "dx": -132.40,
+          "dy": -42.93,
+          "dz": 24.73
+        },
+        "ra_id": "s1_out_nw_01",
+        "world": {
+          "x": -48852.30,
+          "y": -97996,
+          "z": -41411.20
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": -118.68,
+          "max_dy": -39.58,
+          "min_dx": -132.14,
+          "min_dy": -52.14
+        },
+        "center_local_m": {
+          "dx": -125.41,
+          "dy": -45.86,
+          "dz": 23.37
+        },
+        "center_world": {
+          "x": -48153.20,
+          "y": -98288.60,
+          "z": -41546.70
+        },
+        "mode": "line",
+        "points": [
+          {
+            "actor_fname": "StaticMeshActor_2147469976",
+            "hit_kind": "object",
+            "index": 1,
+            "local_m": {
+              "dx": -132.14,
+              "dy": -39.58,
+              "dz": 24.54
+            },
+            "ra_id": "s1_out_nw_01",
+            "world": {
+              "x": -48826.40,
+              "y": -97661,
+              "z": -41429.30
+            }
+          },
+          {
+            "actor_fname": "StaticMeshActor_2147469976",
+            "hit_kind": "object",
+            "index": 2,
+            "local_m": {
+              "dx": -118.68,
+              "dy": -52.14,
+              "dz": 22.20
+            },
+            "ra_id": "s1_out_nw_01",
+            "world": {
+              "x": -47480,
+              "y": -98916.30,
+              "z": -41664.10
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.32,
+          "y": 0.06,
+          "z": -0.95
+        },
+        "local_m": {
+          "dx": -119.85,
+          "dy": -45.21,
+          "dz": 61.69
+        },
+        "rot": {
+          "pitch": -71,
+          "roll": 0,
+          "yaw": 169.70
+        },
+        "world": {
+          "x": -47597.70,
+          "y": -98224,
+          "z": -37715.10
+        }
+      },
+      "category": "general",
+      "comment": "плешь",
+      "created_at": "2026-11-29 14:08:16",
+      "id": "T_20261129_140816_07",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "Landscape_3",
+        "local_m": {
+          "dx": -52.87,
+          "dy": 10.25,
+          "dz": 1.41
+        },
+        "world": {
+          "x": -40899.40,
+          "y": -92677.70,
+          "z": -43743
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.53,
+          "y": 0.65,
+          "z": -0.54
+        },
+        "local_m": {
+          "dx": -24.80,
+          "dy": -24.44,
+          "dz": 30
+        },
+        "rot": {
+          "pitch": -32.70,
+          "roll": 0,
+          "yaw": 129
+        },
+        "world": {
+          "x": -38092.40,
+          "y": -96147.10,
+          "z": -40883.50
+        }
+      },
+      "category": "general",
+      "comment": "синхронизировать цвета.",
+      "created_at": "2026-11-29 15:25:55",
+      "id": "T_20261129_152555_01",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147469975",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -37805.70,
+            "y": -96263.10,
+            "z": -43184.50
+          },
+          "local_m": {
+            "dx": -22,
+            "dy": -25,
+            "dz": -3.56
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_outcrop_3",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": -2.10,
+            "roll": 0.10,
+            "yaw": -44.90
+          },
+          "scale": {
+            "x": 0.17,
+            "y": 0.17,
+            "z": 0.17
+          },
+          "site": "quarry",
+          "world": {
+            "x": -37812,
+            "y": -96203,
+            "z": -44239.40
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147469913",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -41777.10,
+            "y": -90690.50,
+            "z": -41243.30
+          },
+          "local_m": {
+            "dx": -61,
+            "dy": 33,
+            "dz": 2.41
+          },
+          "mesh": "/Game/Megascans/3D_Assets/Desert_Western_Cliff_Sheer_Xl_09_xgjodgt/S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1.S_Desert_Western_Cliff_Sheer_Xl_09_xgjodgt_lod0_Var1",
+          "ra_id": "s1_sw_bench_fill_02",
+          "ra_key": "MS_DESERT_CLIFF_09",
+          "rot": {
+            "pitch": 1.70,
+            "roll": 0.20,
+            "yaw": -47
+          },
+          "scale": {
+            "x": 0.39,
+            "y": 0.39,
+            "z": 0.39
+          },
+          "site": "quarry",
+          "world": {
+            "x": -41712,
+            "y": -90403,
+            "z": -43643.10
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147464490",
+        "local_m": {
+          "dx": -56.09,
+          "dy": -28.22,
+          "dz": 0.24
+        },
+        "ra_id": "s3_camp_apron_2",
+        "world": {
+          "x": -41221.40,
+          "y": -96524.40,
+          "z": -43860.20
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.32,
+          "y": -0.25,
+          "z": -0.91
+        },
+        "local_m": {
+          "dx": -50.23,
+          "dy": -23.70,
+          "dz": 16.91
+        },
+        "rot": {
+          "pitch": -66.10,
+          "roll": 0,
+          "yaw": -142.40
+        },
+        "world": {
+          "x": -40635.40,
+          "y": -96072.70,
+          "z": -42192.70
+        }
+      },
+      "category": "general",
+      "comment": "Дорога клешит с педо.",
+      "created_at": "2026-11-29 16:19:44",
+      "id": "T_20261129_161944_01",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147464489",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -40952,
+            "y": -96556.10,
+            "z": -43871.40
+          },
+          "local_m": {
+            "dx": -52.78,
+            "dy": -29.33,
+            "dz": 0.11
+          },
+          "mesh": "/Game/Downtown_West/Assets/ground/SM_ground_concrete_platform.SM_ground_concrete_platform",
+          "ra_id": "s3_camp_apron_3",
+          "ra_key": "CONCRETE_PAD",
+          "rot": {
+            "pitch": 1.40,
+            "roll": 0.50,
+            "yaw": 15
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -40890,
+            "y": -96636,
+            "z": -43872.30
+          }
+        },
+        {
+          "actor_fname": "StaticMeshActor_2147464501",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -40363.80,
+            "y": -96471,
+            "z": -43850.50
+          },
+          "local_m": {
+            "dx": 0,
+            "dy": 0,
+            "dz": 0
+          },
+          "mesh": "/Game/Mods/RanchAutomation/SM_QuarryRoadNetwork.SM_QuarryRoadNetwork",
+          "ra_id": "s3_road_network",
+          "ra_key": "SM_QuarryRoadNetwork",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 0
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -35612,
+            "y": -93703,
+            "z": -43883.80
+          }
+        }
+      ],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "verified"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147464324",
+        "local_m": {
+          "dx": 62.75,
+          "dy": 57.30,
+          "dz": 8.95
+        },
+        "ra_id": "s3_road_network",
+        "world": {
+          "x": -29336.90,
+          "y": -87972.70,
+          "z": -42988.60
+        }
+      },
+      "area": {
+        "bbox_local_m": {
+          "max_dx": 65.67,
+          "max_dy": 61.41,
+          "min_dx": 39.74,
+          "min_dy": 40.84
+        },
+        "center_local_m": {
+          "dx": 52.71,
+          "dy": 51.13,
+          "dz": 6.76
+        },
+        "center_world": {
+          "x": -30341.80,
+          "y": -88590,
+          "z": -43208.10
+        },
+        "mode": "line",
+        "points": [
+          {
+            "hit_kind": "ground",
+            "index": 1,
+            "local_m": {
+              "dx": 39.74,
+              "dy": 40.84,
+              "dz": 3.03
+            },
+            "world": {
+              "x": -31638.30,
+              "y": -89618.60,
+              "z": -43580.40
+            }
+          },
+          {
+            "hit_kind": "ground",
+            "index": 2,
+            "local_m": {
+              "dx": 65.67,
+              "dy": 61.41,
+              "dz": 10.48
+            },
+            "world": {
+              "x": -29045.30,
+              "y": -87561.50,
+              "z": -42835.90
+            }
+          }
+        ],
+        "radius_m": 5
+      },
+      "camera": {
+        "forward": {
+          "x": -0.72,
+          "y": 0.39,
+          "z": -0.57
+        },
+        "local_m": {
+          "dx": 69.98,
+          "dy": 53.39,
+          "dz": 14.67
+        },
+        "rot": {
+          "pitch": -34.80,
+          "roll": 0,
+          "yaw": 151.60
+        },
+        "world": {
+          "x": -28614.40,
+          "y": -88363.80,
+          "z": -42417
+        }
+      },
+      "category": "general",
+      "comment": "Все еще кривые балки возле дороги",
+      "created_at": "2026-11-29 16:44:30",
+      "fix_note": "Smoothed SW/NE guardrail horizontal & elevation curves, aligned pivots directly onto W-beam bolt axis (H=0.52m), and added runtime UE5 Landscape chain solver in locations.lua.",
+      "id": "T_20261129_164430_01",
+      "objects": [],
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "review"
+    }
+  ],
+  "updated_at": "2026-11-29 16:44:30",
+  "version": 1
+}
