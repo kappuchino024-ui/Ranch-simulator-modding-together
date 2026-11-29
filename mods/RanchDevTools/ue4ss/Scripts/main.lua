@@ -24,12 +24,15 @@ local AUTO_STATE_FILE   = AUTO_DIR .. "ranch_automation_state.json"
 local AUTO_RELOAD_FLAG  = AUTO_DIR .. "ranch_automation_reload.flag"
 local AUTO_SPAWN_FLAG   = AUTO_DIR .. "ranch_automation_spawn.flag"
 local AGENT_AUTOLOAD_FLAG = SCRIPT_DIR .. "agent_autoload.flag"
+local AGENT_SESSION_FLAG  = SCRIPT_DIR .. "agent_test_session.flag"
 local AGENT_STATUS_FILE   = SCRIPT_DIR .. "agent_status.txt"
 local AGENT_MENU_DUMP     = SCRIPT_DIR .. "agent_menu_dump.txt"
 local agentMenuEnteredAt  = nil
 local agentLoadStage      = 0
 local agentStageAt        = 0.0
 local agentLastCheckAt    = 0.0
+local agentSessionAppliedWorld = nil
+local agentCamActor       = nil
 
 tickets.init(SCRIPT_DIR, AUTO_DIR)
 
@@ -873,18 +876,21 @@ local function addMoney(amount)
     end
 end
 
-local function setTimeOfDay(todVal)
+local function setTimeOfDay(todVal, silent)
     local sky = FindFirstOf("Ultra_Dynamic_Sky_Ranch_C")
     if not sky or not sky:IsValid() then
-        notify("Ultra_Dynamic_Sky_Ranch не найден.")
-        return
+        if not silent then notify("Ultra_Dynamic_Sky_Ranch не найден.") end
+        return false
     end
     local ok = pcall(function() sky:I_UltraSky_SetDayTime(todVal) end)
-    if ok then
-        notify("Время установлено: " .. tostring(todVal))
-    else
-        notify("Ошибка смены времени суток.")
+    if not silent then
+        if ok then
+            notify("Время установлено: " .. tostring(todVal))
+        else
+            notify("Ошибка смены времени суток.")
+        end
     end
+    return ok
 end
 
 local function skipDay()
@@ -911,25 +917,28 @@ local function setTimeScale(scale)
     notify("Не удалось изменить скорость времени.")
 end
 
-local function setWeather(presetName, displayLabel)
+local function setWeather(presetName, displayLabel, silent, blendSec)
     local weather = FindFirstOf("Ultra_Dynamic_Weather_Ranch_C")
     if not weather or not weather:IsValid() then
         weather = FindFirstOf("Ultra_Dynamic_Weather_C")
     end
     if not weather or not weather:IsValid() then
-        notify("Ultra_Dynamic_Weather не найден.")
-        return
+        if not silent then notify("Ultra_Dynamic_Weather не найден.") end
+        return false
     end
     local presetPath = "/Game/UltraDynamicSky/Blueprints/Weather_Effects/Weather_Presets/" .. presetName .. "." .. presetName
     local preset = loadAssetBlocking(presetPath)
     if not preset or not preset:IsValid() then
-        notify("Пресет погоды не найден: " .. presetName)
-        return
+        if not silent then notify("Пресет погоды не найден: " .. presetName) end
+        return false
     end
     local ok = pcall(function()
-        weather["Change Weather"](weather, preset, 2.0, false)
+        weather["Change Weather"](weather, preset, blendSec or 2.0, false)
     end)
-    notify(ok and ("Погода: " .. displayLabel) or "Ошибка смены погоды")
+    if not silent then
+        notify(ok and ("Погода: " .. displayLabel) or "Ошибка смены погоды")
+    end
+    return ok
 end
 
 -- ============================================================================
@@ -2127,10 +2136,119 @@ end
 
 log("v1.3 loaded! Press F1 in-game to open RanchDevTools menu.")
 
+local function unlockMouseCursorForAgent(pc)
+    if not pc or not pc:IsValid() then return end
+    pcall(function()
+        local wbl = StaticFindObject("/Script/UMG.Default__WidgetBlueprintLibrary")
+        if wbl and wbl:IsValid() then
+            wbl:SetInputMode_GameAndUIEx(pc, nil, 0, false)
+        end
+    end)
+    pcall(function() pc.bShowMouseCursor = true end)
+end
+
+local function applyAgentTestSessionDefaults(pc, pawn, world)
+    local sf = io.open(AGENT_SESSION_FLAG, "r")
+    if not sf then
+        agentSessionAppliedWorld = nil
+        return
+    end
+    local cfgText = sf:read("*a") or ""
+    sf:close()
+    if not pawn or not isMainCharacter(pawn) or not world or not world:IsValid() then return end
+    local wAddr = world:GetAddress()
+    if agentSessionAppliedWorld ~= wAddr then
+        agentSessionAppliedWorld = wAddr
+        if not string.find(cfgText, "invisible=0", 1, true) then
+            state.invisible = true
+            applyInvisibleToPawn(pawn, true)
+        end
+        if not string.find(cfgText, "hideHud=0", 1, true) then
+            state.hideHud = true
+            applyHideHud(pc, world)
+        end
+        if not string.find(cfgText, "unlockMouse=0", 1, true) then
+            unlockMouseCursorForAgent(pc)
+            delayOnGameThread(600, function()
+                local cpc = select(1, getPlayerContext())
+                unlockMouseCursorForAgent(cpc)
+            end)
+        end
+        local applyClearNoon = not string.find(cfgText, "clearNoon=0", 1, true)
+        if applyClearNoon then
+            setTimeOfDay(1250.0, true)
+            setWeather("Clear_Skies", "Ясно", true, 0.0)
+            delayOnGameThread(1200, function()
+                setTimeOfDay(1250.0, true)
+                setWeather("Clear_Skies", "Ясно", true, 0.0)
+            end)
+        end
+        log("Applied agent test session defaults (invisible=" .. tostring(state.invisible) .. ", hideHud=" .. tostring(state.hideHud) .. ", clearNoon=" .. tostring(applyClearNoon) .. ").")
+    end
+end
+
+_G.RDT_AGENT = {
+    setTimeOfDay = setTimeOfDay,
+    setWeather   = setWeather,
+    setCameraView = function(cx, cy, cz, tx, ty, tz, fov)
+        local pc, pawn, world = getPlayerContext()
+        if not pc or not world then return false end
+        local kml = StaticFindObject("/Script/Engine.Default__KismetMathLibrary")
+        local cLoc = { X = cx, Y = cy, Z = cz }
+        local tLoc = { X = tx, Y = ty, Z = tz }
+        local rot = kml:FindLookAtRotation(cLoc, tLoc)
+
+        if not agentCamActor or not agentCamActor:IsValid() then
+            local camCls = StaticFindObject("/Script/Engine.CameraActor")
+            if camCls then
+                local ok, a = pcall(function() return world:SpawnActor(camCls, cLoc, rot) end)
+                if ok and a and a:IsValid() then agentCamActor = a end
+            end
+        end
+        if agentCamActor and agentCamActor:IsValid() then
+            pcall(function() agentCamActor:K2_SetActorLocationAndRotation(cLoc, rot, false, {}, true) end)
+            pcall(function()
+                if fov and agentCamActor.CameraComponent and agentCamActor.CameraComponent:IsValid() then
+                    agentCamActor.CameraComponent:SetFieldOfView(fov)
+                end
+            end)
+            pcall(function() pc:SetViewTargetWithBlend(agentCamActor, 0.0, 0, 0.0, false) end)
+            return true
+        end
+        if pawn then
+            pcall(function() pawn:K2_SetActorLocation(cLoc, false, {}, true) end)
+            pcall(function() pc:SetControlRotation(rot) end)
+        end
+        return true
+    end,
+    takeShot = function()
+        local pc, _, world = getPlayerContext()
+        local ksl = StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+        if ksl and world and pc then
+            pcall(function() ksl:ExecuteConsoleCommand(world, "Shot", pc) end)
+            return true
+        end
+        return false
+    end,
+    restoreCamera = function()
+        local pc, pawn = getPlayerContext()
+        if pc and pawn then
+            pcall(function() pc:SetViewTargetWithBlend(pawn, 0.0, 0, 0.0, false) end)
+        end
+        if agentCamActor and agentCamActor:IsValid() then
+            pcall(function() agentCamActor:K2_DestroyActor() end)
+        end
+        agentCamActor = nil
+    end,
+}
+
 local function checkAgentAutoLoad()
     local now = os.clock()
     if (now - agentLastCheckAt) < 0.35 then return end
     agentLastCheckAt = now
+
+    local pc0, pawn0, world0 = getPlayerContext()
+    pcall(applyAgentTestSessionDefaults, pc0, pawn0, world0)
 
     -- Always process optional live eval file (works in MainMenu or in-game)
     local evalFile = SCRIPT_DIR .. "agent_eval.lua"

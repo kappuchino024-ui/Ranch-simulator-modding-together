@@ -449,10 +449,58 @@ local function computeOrLoadLocations(world)
     return saved
 end
 
+local checkedMeshCollision = {}
+
+local function countAggElems(agg)
+    if not agg then return 0 end
+    local total = 0
+    for _, field in ipairs({ "SphereElems", "BoxElems", "SphylElems", "ConvexElems" }) do
+        local ok, arr = pcall(function() return agg[field] end)
+        if ok and arr then
+            local okN, n = pcall(function()
+                if arr.GetArrayNum then return arr:GetArrayNum() end
+                return #arr
+            end)
+            if okN and type(n) == "number" then
+                total = total + n
+            end
+        end
+    end
+    return total
+end
+
+local function ensureMeshCollision(sm, meshPath)
+    if not sm or not sm:IsValid() then return end
+    local key = tostring(meshPath or sm:GetAddress())
+    if checkedMeshCollision[key] then return end
+    checkedMeshCollision[key] = true
+
+    local ok, bs = pcall(function() return sm.BodySetup end)
+    if not ok or not bs or not bs:IsValid() then return end
+
+    local totalSimple = 0
+    pcall(function() totalSimple = countAggElems(bs.AggGeom) end)
+    local forceCliff = string.find(key, "Desert_Western_Cliff_Sheer", 1, true) ~= nil
+    if totalSimple == 0 or forceCliff then
+        local prevCTF = 0
+        pcall(function() prevCTF = bs.CollisionTraceFlag end)
+        if prevCTF ~= 3 then
+            local okSet = pcall(function() bs.CollisionTraceFlag = 3 end) -- CTF_UseComplexAsSimple
+            if okSet then
+                local shortName = string.match(key, "([^/%.]+)$") or key
+                print(string.format("[RanchAutomation] Enabled CTF_UseComplexAsSimple collision on %s (simpleElems=%d, prevCTF=%s)\n",
+                    shortName, totalSimple, tostring(prevCTF)))
+            end
+        end
+    end
+end
+
 local function spawnStaticActor(world, x, y, z, yawDeg, meshPath, matPath, scaleVec, matSlot, pitchDeg, rollDeg)
     local smaCls = StaticFindObject("/Script/Engine.StaticMeshActor")
     local sm = loadAssetBlocking(meshPath)
     if not smaCls or not sm then return nil end
+
+    ensureMeshCollision(sm, meshPath)
 
     local ok, actor = pcall(function()
         return world:SpawnActor(
@@ -474,6 +522,7 @@ local function spawnStaticActor(world, x, y, z, yawDeg, meshPath, matPath, scale
                     comp:SetMaterial(matSlot or 0, mi)
                 end
             end
+            comp:SetCollisionEnabled(3) -- QueryAndPhysics
             comp:SetCollisionProfileName(FName("BlockAll"), true)
             comp:SetMobility(1) -- Stationary
         end
@@ -640,6 +689,10 @@ local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz, 
     end)
     if not ok or not actor or not actor:IsValid() then return nil end
 
+    if not spec.noColl then
+        ensureMeshCollision(sm, meshInfo.path)
+    end
+
     pcall(function()
         local comp = actor.StaticMeshComponent
         if comp and comp:IsValid() then
@@ -661,6 +714,7 @@ local function spawnPropSpec(world, baseX, baseY, fallbackZ, spec, preTracedGz, 
             if spec.noColl then
                 comp:SetCollisionProfileName(FName("NoCollision"), false)
             else
+                comp:SetCollisionEnabled(3) -- QueryAndPhysics
                 comp:SetCollisionProfileName(FName("BlockAll"), true)
             end
             comp:SetMobility(1)

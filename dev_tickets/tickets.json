@@ -1,5 +1,5 @@
 {
-  "count": 48,
+  "count": 49,
   "tickets": [
     {
       "aim_hit": {
@@ -5441,11 +5441,97 @@
           }
         }
       ],
+      "resolution_note": "Заполнена деревянная платформа (s4_loading_platform) в единую диспетчерскую и сортировочную станцию (loading_deck_station): диспетчерская кабина SM_QuarryControlBooth с консолью/маячком, сортировочный грохот SM_QuarryOreSorter, верстак, группа бочек, катушка кабеля, закрытые ящики/паллета и стальной контейнер, с полностью свободным проходом от лестницы. Проверено в Blender и живой игре.",
       "screenshot_req": false,
       "site": "quarry",
-      "status": "open"
+      "status": "review"
+    },
+    {
+      "aim_hit": {
+        "actor_fname": "StaticMeshActor_2147464317",
+        "local_m": {
+          "dx": -0.12,
+          "dy": -4.73,
+          "dz": 1.45
+        },
+        "ra_id": "s4_loading_platform",
+        "world": {
+          "x": -35624.50,
+          "y": -94175.30,
+          "z": -43738.80
+        }
+      },
+      "area": {
+        "mode": "none",
+        "points": []
+      },
+      "camera": {
+        "forward": {
+          "x": -0.90,
+          "y": -0.16,
+          "z": -0.41
+        },
+        "local_m": {
+          "dx": 4.64,
+          "dy": -3.90,
+          "dz": 3.65
+        },
+        "rot": {
+          "pitch": -24.50,
+          "roll": 0,
+          "yaw": -170.10
+        },
+        "world": {
+          "x": -35148.30,
+          "y": -94092.40,
+          "z": -43518.70
+        }
+      },
+      "category": "general",
+      "comment": "Все еще пустая платформа. Она не маленькая, есть потенциал разместить что-то интересное. Подумай хорошо",
+      "created_at": "2026-11-29 19:50:02",
+      "id": "T_20261129_195002_01",
+      "objects": [
+        {
+          "actor_fname": "StaticMeshActor_2147464317",
+          "class": "StaticMeshActor",
+          "hit_world": {
+            "x": -35522.80,
+            "y": -94181.80,
+            "z": -43738.80
+          },
+          "local_m": {
+            "dx": 4.20,
+            "dy": -3.60,
+            "dz": 0.80
+          },
+          "mesh": "/Game/PlayerBuildingSystemV2/islamMeshes/Buildings/WoodPlatform/SM_WoodenPlatform.SM_WoodenPlatform",
+          "ra_id": "s4_loading_platform",
+          "ra_key": "WOOD_PLATFORM",
+          "rot": {
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 10
+          },
+          "scale": {
+            "x": 1,
+            "y": 1,
+            "z": 1
+          },
+          "site": "quarry",
+          "world": {
+            "x": -35192,
+            "y": -94063,
+            "z": -43803.80
+          }
+        }
+      ],
+      "resolution_note": "Большая деревянная платформа (s4_loading_platform) обустроена как диспетчерский пост и сортировочная палуба: добавлены 2K PBR модели SM_QuarryControlBooth (диспетчерская кабина с панорамными окнами и пультом) и SM_QuarryOreSorter (вибросито-сортировщик руды с весовой консолью), а также верстак, паллета, бочки, кабельная катушка, стальной ящик и укрытые ящики без пересечения с перилами и лестницей.",
+      "screenshot_req": false,
+      "site": "quarry",
+      "status": "review"
     }
   ],
-  "updated_at": "2026-11-29 19:09:32",
+  "updated_at": "2026-11-29 20:06:00",
   "version": 1
 }

@@ -57,11 +57,15 @@ if (Test-Path $agentFlagPath) {
     } catch {
         Write-LauncherLog "Agent sync error: $($_.Exception.Message)"
     }
-    if ($flagContent -match "windowed=1" -and $gameCmd.Count -gt 0) {
+    if ($gameCmd.Count -gt 0) {
         $joined = ($gameCmd -join " ")
-        if ($joined -notmatch "-windowed") { $gameCmd += "-windowed" }
-        if ($joined -notmatch "-ResX=") { $gameCmd += "-ResX=1280" }
-        if ($joined -notmatch "-ResY=") { $gameCmd += "-ResY=720" }
+        if ($joined -notmatch "-nosound") { $gameCmd += "-nosound" }
+        if ($joined -notmatch "-NoSplash") { $gameCmd += "-NoSplash" }
+        if ($flagContent -match "windowed=1") {
+            if ($joined -notmatch "-windowed") { $gameCmd += "-windowed" }
+            if ($joined -notmatch "-ResX=") { $gameCmd += "-ResX=1280" }
+            if ($joined -notmatch "-ResY=") { $gameCmd += "-ResY=720" }
+        }
     }
 }
 
