@@ -1,0 +1,14 @@
+# Blender 5.3.0 MTL File: 'SM_RoboArm_Turret.blend'
+# www.blender.org
+
+newmtl M_SM_RoboArm_Turret
+Ka 1.000000 1.000000 1.000000
+Ks 0.500000 0.500000 0.500000
+Ke 0.000000 0.000000 0.000000
+Ni 1.500000
+d 1.000000
+illum 2
+map_Kd C:/T_SM_RoboArm_Albedo.png
+map_Ns C:/T_SM_RoboArm_Roughness.png
+map_refl C:/T_SM_RoboArm_Metallic.png
+map_Bump -bm 0.850000 C:/T_SM_RoboArm_Normal.png
